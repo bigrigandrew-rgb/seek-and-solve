@@ -1,4 +1,4 @@
-/* Shared look for the arcade menu. */
+/* Shared look for the game menu. */
 :root {
   --ink: #1d2433;
   --muted: #5b6475;
@@ -15,13 +15,14 @@ body {
   margin: 0;
   background: radial-gradient(circle at top, #fff6d8, transparent 640px), var(--paper);
 }
-.arcade { max-width: 1040px; margin: 0 auto; padding: 48px 22px 40px; }
-.arcade header { text-align: center; margin-bottom: 34px; }
-.arcade h1 {
+.menu { max-width: 1040px; margin: 0 auto; padding: 48px 22px 40px; }
+.menu header { text-align: center; margin-bottom: 34px; }
+.menu h1 {
   margin: 0; font-size: clamp(2.2rem, 7vw, 3.4rem); letter-spacing: -0.03em; line-height: 1.05;
 }
-.arcade h1 span { background: var(--rainbow); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.arcade header p { color: var(--muted); margin: 10px auto 0; max-width: 36em; }
+.menu h1 span { background: var(--rainbow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.menu header p { color: var(--muted); margin: 10px auto 0; max-width: 36em; }
+.menu header .verse { font-family: Georgia, serif; font-style: italic; margin-top: 6px; }
 .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
 .game {
   position: relative; display: flex; flex-direction: column; gap: 6px; height: 100%;
@@ -42,6 +43,6 @@ body {
   align-self: flex-start; margin-top: auto; padding-top: 8px; font-size: 0.75rem; font-weight: 700;
   color: #7a5b00; letter-spacing: 0.03em; text-transform: uppercase;
 }
-.arcade footer { margin-top: 36px; text-align: center; color: var(--muted); font-size: 0.9rem; }
-.arcade footer a { color: inherit; }
+.menu footer { margin-top: 36px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+.menu footer a { color: inherit; }
 

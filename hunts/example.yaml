@@ -14,9 +14,9 @@ base_url: https://example.org/hunt/
 # loop: false -> one path from station 1 to the end, then the final page.
 loop: true
 
-# arcade: true shows the Puzzle Arcade menu at the site's front page.
+# menu: true shows the game menu at the site's front page.
 # Leave it false for a real hunt so the only way in is through the QR codes.
-arcade: false
+menu: false
 
 # Each station: a game, the password that opens it, where you hide its QR code
 # (for you), and the clue that leads players to it (shown at the station before).

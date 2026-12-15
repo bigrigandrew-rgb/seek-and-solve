@@ -1,6 +1,6 @@
-# Puzzle Arcade & QR Treasure Hunt
+# Seek & Solve
 
-Kids' browser games plus `tools/build.py`, which turns a hunt file (YAML) into a static
+Educational browser games for a Christian school's classrooms plus `tools/build.py`, which turns a hunt file (YAML) into a static
 treasure-hunt site with encrypted station pages and a printable QR/answer sheet.
 See README.md and docs/.
 

@@ -1,4 +1,4 @@
-# Publishes the arcade and a demo hunt to GitHub Pages.
+# Publishes the game menu and a demo hunt to GitHub Pages.
 # One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
 name: Publish to GitHub Pages
 

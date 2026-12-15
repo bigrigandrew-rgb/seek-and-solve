@@ -117,7 +117,7 @@ file: it means you can fix a typo and rebuild without reprinting the QR codes.
 Any static web host works: your own website, GitHub Pages, Netlify, and so on. The site is
 plain HTML; there's nothing to install on the server.
 
-Set `arcade: true` if you also want the site's front page to list every game for free play.
+Set `menu: true` if you also want the site's front page to list every game for free play.
 Leave it `false` for a hunt where the QR codes are the only way in.
 
 ## Is it "hackable"?

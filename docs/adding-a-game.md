@@ -43,7 +43,7 @@ Add an entry to `games/common/catalog.js`:
 ```json
 {
   "id": "my-game", "title": "My Game", "emoji": "🧩", "hunt": true, "reveal": "overlay",
-  "blurb": "One sentence for the arcade menu."
+  "blurb": "One sentence for the game menu."
 }
 ```
 
@@ -56,4 +56,4 @@ Add an entry to `games/common/catalog.js`:
 | `image` | hides the clue and password in pictures made by `tools/build.py`, passed as `station.secret.images` | `image-diff`, `hidden-image` |
 | (`hunt: false`) | can't be a station; the game is free play only | `joseph-adventure` |
 
-The game then shows up in the arcade menu and can be used in hunt files.
+The game then shows up in the game menu and can be used in hunt files.

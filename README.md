@@ -1,12 +1,17 @@
-# Puzzle Arcade & QR Treasure Hunt
+# Seek & Solve
 
-Small browser games and puzzles for curious kids, plus a tool that turns them into a
+> *Seek, and ye shall find.* (Matthew 7:7)
+
+Educational browser games for the classroom, plus a tool that turns them into a
 **QR-code treasure hunt**: hide QR codes around a building, and each one opens a locked puzzle.
 Solving it reveals where the next code is hidden and the password that opens it.
 
-It started as a treasure hunt for a middle-school class in 2025. Everything here is
-static HTML: no server, no accounts, nothing to install for players. It runs on
-Chromebooks, phones and any web host.
+Each game practices a real skill: logic, typing, first steps in programming, using a photo
+editor, binary search, or reading a Bible story closely. The hunt adds teamwork and a lot of
+running around. It started at a Christian school in 2025, built for a middle-school class.
+
+Everything here is static HTML: no server, no accounts, nothing to install for players.
+It runs on Chromebooks, phones and any web host.
 
 ## The games
 
@@ -48,7 +53,7 @@ A hunt file is short:
 ```yaml
 title: Spring Treasure Hunt
 loop: true            # last station leads back to the first, so teams can start anywhere
-arcade: false         # true also shows the game menu on the site's front page
+menu: false           # true also shows the game menu on the site's front page
 stations:
   - name: rainbow
     game: color-bars
@@ -76,7 +81,7 @@ and they're saved in `<hunt>.ids.json` so printed QR codes keep working when you
 
 ```
 games/                  the games; each folder works on its own
-  index.html            the arcade menu
+  index.html            the game menu
   common/catalog.js     list of games (menu + build read it)
   common/game.js        the small bridge between a game and a hunt station
 station/                templates and script for locked station pages and the finale

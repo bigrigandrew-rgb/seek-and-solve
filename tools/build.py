@@ -193,7 +193,7 @@ def load_hunt(path: Path, catalog: dict) -> dict:
         raise HuntError("The hunt has no stations.")
     hunt.setdefault("title", "Treasure Hunt")
     hunt.setdefault("loop", False)
-    hunt.setdefault("arcade", False)
+    hunt.setdefault("menu", False)
     hunt["finale"] = hunt.get("finale") or {}
 
     seen_names, seen_passwords = set(), {}
@@ -276,16 +276,16 @@ def build(hunt_path: Path, out_root: Path, base_url: str | None) -> Path:
     for name in ("hunt.js", "hunt.css"):
         shutil.copy(STATION_DIR / name, site / "assets" / name)
     used = sorted({s["game"] for s in hunt["stations"]})
-    copy_games = list(catalog) if hunt["arcade"] else used
+    copy_games = list(catalog) if hunt["menu"] else used
     for game in ["common", *copy_games]:
         shutil.copytree(GAMES_DIR / game, site / "games" / game,
                         ignore=shutil.ignore_patterns("CLAUDE.md", ".git*"))
     blank = (STATION_DIR / "blank.html").read_text(encoding="utf-8")
-    if hunt["arcade"]:
+    if hunt["menu"]:
         shutil.copy(GAMES_DIR / "index.html", site / "games" / "index.html")
         (site / "index.html").write_text(
             '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=games/">'
-            '<a href="games/">Puzzle Arcade</a>\n', encoding="utf-8")
+            '<a href="games/">Seek &amp; Solve</a>\n', encoding="utf-8")
     else:
         (site / "games" / "index.html").write_text(blank, encoding="utf-8")
         (site / "index.html").write_text(blank, encoding="utf-8")

@@ -13,7 +13,7 @@
   let started = false;
   let won = false;
 
-  // In free play, add a small button back to the arcade menu.
+  // In free play, add a small button back to the game menu.
   function addHomeChip() {
     const style = document.createElement("style");
     style.textContent = `.home-chip {

@@ -1,4 +1,4 @@
-// The list of games. The arcade menu reads it, and so does tools/build.py
+// The list of games. The game menu reads it, and so does tools/build.py
 // (it reads the JSON array after "GAME_CATALOG =", so keep
 // this file plain JSON inside the brackets: double quotes, no comments inside).
 //
