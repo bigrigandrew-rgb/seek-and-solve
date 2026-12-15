@@ -150,7 +150,7 @@ look as far as you can — nothing. Your brothers are certainly not here.`,
 with the flocks, gathered near a fire. A dry pit — an empty cistern —
 yawns open in the earth nearby. Your brother Reuben stands a little apart,
 looking troubled.`,
-      exits: { south: "ridge_road_east" },
+      exits: { south: "palm_grove" },
       items: ["stone"],
       visited: false,
       events: {
@@ -263,6 +263,7 @@ The camel train is back to the west.`,
       visited: false,
       events: {
         onEnter: (state) => {
+          state.room = "merchants_camp";
           if (!state.flags.flee_caught) {
             state.flags.flee_caught = true;
             state.needs.tired = Math.min(100, state.needs.tired + 20);
@@ -278,7 +279,10 @@ The camel train is back to the west.`,
               "(You are back at the camp. The road to Egypt is west.)"
             ];
           }
-          return [];
+          return [
+            "The big man is still watching from his boulder.",
+            "He points back toward the camp. You turn around."
+          ];
         }
       }
     },
@@ -348,7 +352,7 @@ There is food and water for sale, but you have no money. You are a slave in a fo
 The merchants have pity on you and offer to give you a little food and water.
 A man named Potiphar, captain of Pharaoh's guard, is inspecting servants.
 He notices you. A scroll lies rolled up on a merchant's table.`,
-      exits: { east: "egypt_road", north: "potiphar_gates" },
+      exits: { north: "potiphar_gates" },
       items: ["scroll", "bread_loaf", "water_jug"],
       itemQty: { bread_loaf: 2, water_jug: 2 },
       restable: true,
@@ -413,7 +417,7 @@ garden lies to the west. A servant in white linen bows as you pass.`,
 Woven rugs cover the floor. On a carved wooden table sits a gleaming gold cup —
 Potiphar's finest. A jeweled necklace rests on a velvet stand nearby.
 The workmanship is beautiful. These are not yours.`,
-      exits: { south: "potiphar_gates", west: "potiphar_garden" },
+      exits: { south: "potiphar_gates" },
       items: ["gold_cup", "gem_necklace"],
       visited: false,
       events: {
@@ -436,8 +440,8 @@ The workmanship is beautiful. These are not yours.`,
       name: "The Garden",
       description: `A peaceful garden stretches before you. Lotus flowers float on a
 still pool. Date palms cast cool shadows. Butterflies drift from bloom to bloom.
-It is quiet here. The hall is to the east and the estate entrance to the north.`,
-      exits: { north: "potiphar_gates", east: "potiphar_hall" },
+It is quiet here. The estate entrance is back to the east.`,
+      exits: { east: "potiphar_gates" },
       exitBlocked: (state) => state.flags.wife_accosted && !state.flags.wife_done,
       items: [],
       visited: false,
@@ -1065,19 +1069,7 @@ function moveToRoom(roomId, extraLines = []) {
       printBlank();
       printLines(enterLines, "success");
     }
-    const redirectRoom = GAME.rooms[state.room];
-    printBlank();
-    print("— " + redirectRoom.name + " —", "heading");
-    printBlank();
-    if (!redirectRoom.visited) {
-      redirectRoom.visited = true;
-      printLines(redirectRoom.description.trim().split("\n").map(l => l.trim()), "narration");
-    }
-    const redirectItems = Object.keys(redirectRoom.exits);
-    if (redirectItems.length === 0) {
-      printBlank();
-      print("There are no obvious exits.", "response");
-    }
+    moveToRoom(state.room);
     return;
   }
 

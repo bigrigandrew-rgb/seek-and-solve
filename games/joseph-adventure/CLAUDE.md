@@ -4,8 +4,10 @@
 
 A browser-based text adventure game for elementary school students learning
 to type and think logically. The game is set in the Biblical story of Joseph
-(Genesis 37–50) and runs entirely in a single HTML file with no server,
-no login, and no external dependencies.
+(Genesis 37–50) and runs as three static files (`index.html`, `joseph.css`,
+`joseph.js`) with no server, no login, and no external JavaScript. It is part
+of the Seek & Solve arcade (`games/index.html`), listed in
+`games/common/catalog.js` as free play only (`"hunt": false`).
 
 ---
 
@@ -14,7 +16,8 @@ no login, and no external dependencies.
 - **Audience:** Elementary school students (roughly grades 3–5)
 - **Subject:** Technology class — typing skills, logical thinking, reading comprehension
 - **Platform:** Chromebook, standard school browser (Chrome)
-- **Deployment:** Single HTML file, opened directly in the browser
+- **Deployment:** Static files on any host (GitHub Pages, etc.) or opened
+  directly from disk; `index.html` works from `file://`
 - **No accounts or sign-in required**
 
 ---
@@ -35,10 +38,11 @@ The aesthetic is a dark terminal — green text on black, monospace font.
 Background images per room are planned for a later version. Do not add
 inline images without being asked.
 
-### Single-file architecture
-All HTML, CSS, and JavaScript must remain in one `.html` file. No build
-tools, no npm, no bundlers. Teachers need to be able to share this as an
-email attachment or Google Drive link.
+### Plain static files
+The game is `index.html` + `joseph.css` + `joseph.js`, loaded with plain
+`<link>` and `<script src>` tags. No build tools, no npm, no bundlers, no
+ES modules (so it still runs from `file://`). Teachers can share the
+folder or the arcade link.
 
 ### Save system
 Game state is saved to `localStorage` with key `joseph_adventure_v1`.
@@ -51,7 +55,8 @@ alphanumeric string the student writes down) is planned as a fallback.
 ## Current Tech Stack
 
 - Vanilla HTML/CSS/JavaScript — no frameworks
-- Google Fonts: `Share Tech Mono` (body), `Cinzel` (headings)
+- Google Fonts: `Share Tech Mono` (body), `Cinzel` (headings), imported in
+  `joseph.css`; offline they fall back to the system monospace and serif fonts
 - No external JS libraries
 - CSS custom properties for theming
 
@@ -120,17 +125,67 @@ Room-specific commands are registered in `GAME.specialCommands[room_id]`:
 
 ---
 
-## Story Structure (Chapter 1 — Complete)
+## Story Structure (Levels 1–2 — Complete)
 
-Rooms in order:
+### Map (north is up)
 
-1. `canaan_home` — Jacob's tent; collect the coat
-2. `canaan_fields` — Open fields; transition
-3. `dothan_road` — Road north; meet a stranger
-4. `dothan_fields` — Brothers' location; puzzle leads to pit
-5. `the_pit` — No exits; students must use `pray` and `wait`
-6. `merchants_camp` — Sold to Ishmaelite merchants
-7. `egypt_market` — Arrival in Egypt; Potiphar appears — **chapter end**
+The world is split into areas joined by one-way story events, not by exits.
+Within an area, every exit must be two-way and consistent (if A's north is B,
+B's south is A) and no two rooms may sit on the same grid square. The only
+deliberate exception is `egypt_road`'s south exit, which loops to itself
+(the endless road).
+
+**Level 1, part 1: Canaan to Dothan**
+```
+                          dothan_fields
+                               |
+ valley_path   rocky_slopes  palm_grove
+      |             |            |
+ dothan_road — ridge_road_west — ridge_road_east — open_desert
+      |
+ canaan_fields
+      |
+ canaan_home  (start)
+```
+- `canaan_home` — Jacob's tent; collect the coat
+- `dothan_road` — Crossroads; a stranger points east
+- `valley_path`, `rocky_slopes`, `open_desert` — Dead ends ("not the right way")
+- `dothan_fields` — Brothers. With the coat you are pushed into the pit on
+  arrival; without it, `reveal` (or `inspect pit`) leads there
+
+**The pit** — `the_pit` has no exits; `pray`, then `wait` moves you to the camp.
+
+**Level 1, part 2: Merchants to Egypt**
+```
+ desert_road — merchants_camp — flee_east
+      |
+ egypt_road  ⟲ (south loops until the camel event)
+      ⇣ event
+ egypt_market
+```
+- `flee_east` — Never a place you stay: its onEnter sends you back to the camp
+- `egypt_road` — Walk south until hunger/thirst/tiredness hits 100; after 3
+  failed walks you are put on a camel, and the next `walk south` moves you to
+  the market — **Level 1 end**
+
+**Level 2: Potiphar's house**
+```
+            potiphar_hall
+                 |
+ potiphar_garden — potiphar_gates
+                 |
+            egypt_market
+```
+- `potiphar_hall` — Gold cup and necklace; taking them leads to `prison_dead`
+- `potiphar_garden` — Potiphar's wife blocks walking away: `flee` (or `run`) →
+  `prison_honor` (**Level 2 end**); `follow wife` → `prison_dead` (dead end)
+- `prison_dead`, `prison_honor` — No exits
+
+### Room redirects
+An `onEnter` handler may set `state.room` to another room (auto-capture,
+camel ride, being marched back). `moveToRoom` then fully enters the new room,
+running its `onEnter` too, so guard every `onEnter` with a flag if it must only
+fire once.
 
 ### Key Puzzle
 In `the_pit` there are no exits. The intended solution:
@@ -144,7 +199,7 @@ This mirrors the Biblical theme: Joseph could not escape by his own strength.
 
 ## Planned Features (Not Yet Built)
 
-- [ ] Chapter 2: Potiphar's house
+- [x] Chapter 2: Potiphar's house
 - [ ] Chapter 3: Prison — interpret the butler and baker's dreams
 - [ ] Chapter 4: Pharaoh's dream — Joseph rises to power
 - [ ] Chapter 5: Brothers return to Egypt; Joseph reveals himself
@@ -181,9 +236,10 @@ joseph.js
 
 ## How to Continue Development
 
-Open `joseph-adventure.html` in a browser to play. All game content
-(rooms, items, events, commands) is in the `GAME` object near the top
-of the `<script>` block. The engine (parser, output, state) is below it.
+Open `index.html` in a browser to play. All game content (rooms, items,
+events, commands) is in the `GAME` object at the top of `joseph.js`. The
+engine (parser, output, state) is below it in the same file. Styles are in
+`joseph.css`.
 
 To add a new room:
 1. Add an entry to `GAME.rooms`
@@ -195,4 +251,4 @@ To add a new command:
 1. Add a `case` to the `switch` in `handleCommand()`
 2. Write a `cmd[Name]()` function
 
-Keep everything in one file. Keep language simple. Test on Chrome.
+Keep content in `GAME` and the engine in `joseph.js`. Keep language simple. Test on Chrome.
