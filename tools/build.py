@@ -339,7 +339,7 @@ def build(hunt_path: Path, out_root: Path, base_url: str | None) -> Path:
 # ── The printable sheet ────────────────────────────────────────────────────────
 
 def qr_svg(url: str) -> str:
-    return segno.make(url, error="m").svg_inline(scale=4, border=2)
+    return segno.make(url, error="m").svg_inline(border=2, omitsize=True)
 
 
 def text_html(value: str) -> str:
