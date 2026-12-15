@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Color Bars</title>
+  <style>
+    html, body { margin: 0; height: 100%; font-family: sans-serif; overflow: hidden; }
+    .bar { width: 100%; height: calc(100vh / 7); cursor: pointer; transition: background-color 0.5s; }
+    .bar.clicked { background-color: #111 !important; }
+    #message {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      font-size: 2em; text-align: center; background: rgba(255, 255, 255, 0.85);
+      padding: 20px 28px; border-radius: 10px; display: none;
+    }
+    #message button { font-size: 0.6em; margin-top: 12px; padding: 6px 14px; cursor: pointer; }
+    #hint {
+      position: absolute; bottom: 10px; width: 100%; text-align: center; font-style: italic;
+      background: rgba(255, 255, 255, 0.6); padding: 5px; box-sizing: border-box;
+    }
+    .flash { animation: flash 0.3s ease-in-out 3; }
+    @keyframes flash { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <div id="container"></div>
+  <div id="message"></div>
+  <div id="hint">Seven stripes, a rainbow's hue — tap them right, the code comes through.</div>
+
+  <script src="../common/game.js"></script>
+  <script>
+    const colors = [
+      { name: "Red", hex: "#FF0000" },
+      { name: "Orange", hex: "#FFA500" },
+      { name: "Yellow", hex: "#FFFF00" },
+      { name: "Green", hex: "#008000" },
+      { name: "Blue", hex: "#0000FF" },
+      { name: "Indigo", hex: "#4B0082" },
+      { name: "Violet", hex: "#EE82EE" },
+    ];
+    const sequence = colors.map(c => c.name);
+    const container = document.getElementById("container");
+    const message = document.getElementById("message");
+    let currentStep = 0;
+    let correct = true;
+
+    function shuffled(list) {
+      const items = [...list];
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+      return items;
+    }
+
+    function renderBars(colorList) {
+      container.innerHTML = "";
+      colorList.forEach(color => {
+        const div = document.createElement("div");
+        div.className = "bar";
+        div.style.backgroundColor = color.hex;
+        container.appendChild(div);
+        div.addEventListener("click", () => {
+          if (div.classList.contains("clicked")) return;
+          div.classList.add("clicked");
+          if (color.name !== sequence[currentStep]) correct = false;
+          currentStep++;
+          if (currentStep === sequence.length) finish();
+        });
+      });
+    }
+
+    function reset() {
+      correct = true;
+      currentStep = 0;
+      document.querySelectorAll(".bar").forEach(b => b.classList.remove("clicked"));
+    }
+
+    function finish() {
+      if (!correct) {
+        window.alert("Wrong order, please try again");
+        reset();
+        return;
+      }
+      container.classList.add("flash");
+      setTimeout(() => {
+        container.classList.remove("flash");
+        renderBars(colors);
+        message.innerHTML = "🌈 You got it!";
+        if (!Hunt.embedded) {
+          const again = document.createElement("button");
+          again.textContent = "Play again";
+          again.onclick = () => { message.style.display = "none"; reset(); renderBars(shuffled(colors)); };
+          message.append(document.createElement("br"), again);
+        }
+        message.style.display = "block";
+        Hunt.win();
+      }, 900);
+    }
+
+    Hunt.start(() => renderBars(shuffled(colors)));
+  </script>
+</body>
+</html>

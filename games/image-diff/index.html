@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hidden Message Puzzle</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; text-align: center; }
+    img { width: 100%; height: auto; margin: 10px 0 2px; border: 1px solid #ccc; }
+    .download { display: block; font-size: 0.9em; margin-bottom: 14px; }
+    details { margin-top: 20px; text-align: left; background: #f9f9f9; padding: 10px; border-left: 4px solid #007acc; }
+    summary { font-weight: bold; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Hidden Message Puzzle</h1>
+  <p>The clue is found <strong>between</strong> the two images below.</p>
+
+  <img id="a" alt="Image A">
+  <a id="a-link" class="download" download="image-a.jpg">Download image A</a>
+  <img id="b" alt="Image B">
+  <a id="b-link" class="download" download="image-b.jpg">Download image B</a>
+
+  <details>
+    <summary>Need a hint?</summary>
+    <p>Save both images to your computer. Then:</p>
+    <ol>
+      <li>Go to <a href="https://www.photopea.com" target="_blank" rel="noopener">Photopea.com</a>.</li>
+      <li>Open the first image.</li>
+      <li>Then go to File → Open &amp; Place and select the second image.</li>
+      <li>In the Layers panel, change the blend mode of the top layer from <strong>Normal</strong> to <strong>Difference</strong>.</li>
+      <li>Right-click the top layer and choose <strong>Merge Down</strong>.</li>
+      <li>Go to Image → Adjustments and experiment. Try Brightness &amp; Contrast, Levels, or Curves to reveal the hidden password.</li>
+    </ol>
+  </details>
+
+  <script src="../common/game.js"></script>
+  <script>
+    Hunt.start(station => {
+      const images = (station && station.secret && station.secret.images) || ["demo-a.jpg", "demo-b.jpg"];
+      ["a", "b"].forEach((id, i) => {
+        document.getElementById(id).src = images[i];
+        document.getElementById(id + "-link").href = images[i];
+      });
+      if (!Hunt.option(station, "hint", true)) document.querySelector("details").remove();
+    });
+  </script>
+</body>
+</html>

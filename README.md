@@ -1,0 +1,92 @@
+# Puzzle Arcade & QR Treasure Hunt
+
+Small browser games and puzzles for curious kids, plus a tool that turns them into a
+**QR-code treasure hunt**: hide QR codes around a building, and each one opens a locked puzzle.
+Solving it reveals where the next code is hidden and the password that opens it.
+
+It started as a treasure hunt for a middle-school class in 2025. Everything here is
+static HTML: no server, no accounts, nothing to install for players. It runs on
+Chromebooks, phones and any web host.
+
+## The games
+
+| | Game | What it teaches |
+|---|---|---|
+| 🌈 | **Color Bars**: tap seven shuffled stripes in rainbow order | Sequencing (ROYGBIV) |
+| 🖼️ | **Hidden Message**: two identical-looking photos hide text in their difference | Image layers and blend modes |
+| 🔦 | **Hidden Image**: a "black" picture with a secret in its darkest pixels | Levels and brightness |
+| 🔢 | **Guess the Number**: 1–100 in six tries, with a hangman | Binary search |
+| 💻 | **Terminal Puzzle**: a fake computer that only knows `ls` and `cat` | Command lines |
+| 🐱 | **Cat and Mouse**: program the cat with `right 3`, `down 2` | First programming |
+| ⚡ | **Typing Zap**: zap falling words, with Science and Bible word levels | Typing |
+| 🦊 | **Animal Grid**: one animal per row, column and color region, with no two touching | Logic |
+| 🐪 | **Joseph in Egypt**: a text adventure through Genesis 37–50 | Reading and precise typing |
+
+Open `games/index.html` in a browser to play them all. Joseph in Egypt is free play only; the
+others can also be hunt stations.
+
+## Make a treasure hunt
+
+```sh
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+
+cp hunts/example.yaml hunts/private/my-hunt.yaml     # hunts/private/ is never committed
+# edit it: your stations, hiding places, clues and passwords
+
+python tools/build.py hunts/private/my-hunt.yaml --base-url https://your-site.example/hunt/
+```
+
+The build writes:
+
+- `build/my-hunt/site/`: upload this to your `--base-url` (it must be https).
+- `build/my-hunt/print/index.html`: QR codes to cut out, start cards for each team, and the
+  answer key. Print it; **don't** upload it.
+
+A hunt file is short:
+
+```yaml
+title: Spring Treasure Hunt
+loop: true            # last station leads back to the first, so teams can start anywhere
+arcade: false         # true also shows the game menu on the site's front page
+stations:
+  - name: rainbow
+    game: color-bars
+    password: hacker
+    hidden_at: Under the welcome mat           # for you, on the answer key
+    clue: |                                    # shown to players at the station before
+      Where we come in each day, where we say goodbye,
+      it's hiding, look closely, and say "I spy!"
+  # ...more stations...
+finale:
+  message: You cracked every clue!
+```
+
+See **[docs/designing-a-hunt.md](docs/designing-a-hunt.md)** for planning the route, writing
+clues, choosing games and their options, and testing.
+
+### How it stays secret without a server
+
+Each station page carries its content **encrypted** (AES-GCM, with a key derived from the
+password). The right password unlocks it in the browser, so the page source shows nothing
+useful. The final page is locked with all the passwords together. Station addresses are random,
+and they're saved in `<hunt>.ids.json` so printed QR codes keep working when you rebuild.
+
+## Project layout
+
+```
+games/                  the games; each folder works on its own
+  index.html            the arcade menu
+  common/catalog.js     list of games (menu + build read it)
+  common/game.js        the small bridge between a game and a hunt station
+station/                templates and script for locked station pages and the finale
+tools/build.py          hunt file -> static site + print sheet
+hunts/example.yaml      an example hunt using every station game
+docs/                   guides for hunt designers and game makers
+```
+
+Adding a game? See [docs/adding-a-game.md](docs/adding-a-game.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

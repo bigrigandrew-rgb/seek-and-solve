@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>{{TITLE}}</title>
+  <link rel="stylesheet" href="assets/hunt.css">
+</head>
+<body>
+  <form id="gate" class="card">
+    <div class="lock" aria-hidden="true">🏆</div>
+    <h1>{{TITLE}}</h1>
+    <p>The final lock. Enter every password you collected, in any order.</p>
+    <div id="passwords"></div>
+    <button>Open</button>
+    <p id="msg" role="status"></p>
+  </form>
+
+  <div id="victory" class="card" hidden>
+    <div class="party" aria-hidden="true">🎉🏆🎉</div>
+    <h1 id="victory-title"></h1>
+    <p id="victory-message"></p>
+    <h2>Games in this hunt</h2>
+    <ul id="victory-games"></ul>
+  </div>
+
+  <script>window.STATION = {{STATION}};</script>
+  <script src="assets/hunt.js"></script>
+</body>
+</html>

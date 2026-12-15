@@ -1,0 +1,48 @@
+// The list of games. The arcade menu reads it, and so does tools/build.py
+// (it reads the JSON array after "GAME_CATALOG =", so keep
+// this file plain JSON inside the brackets: double quotes, no comments inside).
+//
+//   id       folder name under games/
+//   hunt     true if the game can be a hunt station
+//   reveal   how a hunt station shows the next clue:
+//              "overlay" - the station shows it when the game reports a win
+//              "secret"  - the game shows it itself (e.g. as a file in the terminal)
+//              "image"   - the build hides it inside generated pictures
+window.GAME_CATALOG = [
+  {
+    "id": "color-bars", "title": "Color Bars", "emoji": "🌈", "hunt": true, "reveal": "overlay",
+    "blurb": "Seven shuffled stripes. Tap them in the right order."
+  },
+  {
+    "id": "image-diff", "title": "Hidden Message", "emoji": "🖼️", "hunt": true, "reveal": "image",
+    "blurb": "Two pictures that look the same, but the secret is in the difference."
+  },
+  {
+    "id": "hidden-image", "title": "Hidden Image", "emoji": "🔦", "hunt": true, "reveal": "image",
+    "blurb": "A picture that looks black. What tools can reveal its secret light?"
+  },
+  {
+    "id": "guess-number", "title": "Guess the Number", "emoji": "🔢", "hunt": true, "reveal": "overlay",
+    "blurb": "1 to 100 in six tries. Is it luck, or is there a strategy?"
+  },
+  {
+    "id": "terminal", "title": "Terminal Puzzle", "emoji": "💻", "hunt": true, "reveal": "secret",
+    "blurb": "A computer that only understands ls and cat. Find the password file."
+  },
+  {
+    "id": "cat-mouse", "title": "Cat and Mouse", "emoji": "🐱", "hunt": true, "reveal": "overlay",
+    "blurb": "Write a little program to steer the cat to the mouse."
+  },
+  {
+    "id": "typing-zap", "title": "Typing Zap", "emoji": "⚡", "hunt": true, "reveal": "overlay",
+    "blurb": "Type the falling words before they hit the ground."
+  },
+  {
+    "id": "animal-grid", "title": "Animal Grid", "emoji": "🦊", "hunt": true, "reveal": "overlay",
+    "blurb": "One animal in every row, column and color, and no two can touch."
+  },
+  {
+    "id": "joseph-adventure", "title": "Joseph in Egypt", "emoji": "🐪", "hunt": false, "reveal": null,
+    "blurb": "A text adventure through the story of Joseph. Type your way out of the pit."
+  }
+]

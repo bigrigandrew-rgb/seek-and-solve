@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guess the Number</title>
+  <style>
+    body {
+      margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100vh; font-family: sans-serif; background-color: #f0f0f0; text-align: center;
+    }
+    h1 { margin: 0 12px 20px; }
+    input[type="number"] { padding: 10px; font-size: 1.2em; margin-right: 10px; width: 6em; }
+    button { padding: 10px 20px; font-size: 1.2em; cursor: pointer; }
+    #feedback, #finalMessage, #triesLeft { margin-top: 20px; font-size: 1.2em; }
+    #again { display: none; margin-top: 16px; }
+    #hint {
+      position: fixed; bottom: 0; width: 100%; text-align: center; font-style: italic;
+      background: rgba(255, 255, 255, 0.6); padding: 5px;
+    }
+    #hangman {
+      font-family: monospace; white-space: pre; text-align: left; line-height: 1.2; margin-top: 20px;
+      background-color: #222; color: #ccc; padding: 10px 18px; border-radius: 6px; min-width: 7em;
+    }
+  </style>
+</head>
+<body>
+  <h1>Guess the Number between 1 and <span id="max">100</span></h1>
+  <form id="form">
+    <input type="number" id="guessInput" min="1" autofocus>
+    <button>Guess</button>
+  </form>
+  <div id="triesLeft"></div>
+  <div id="feedback"></div>
+  <div id="finalMessage"></div>
+  <button id="again">Play again</button>
+  <div id="hangman"></div>
+  <div id="hint"><span id="triesWord">Six</span> tries to win — each guess reveals where you've been.</div>
+
+  <script src="../common/game.js"></script>
+  <script>
+    const hangmanStages = [
+      "\n\n\n\n\n\n=======",
+      "\n     |\n     |\n     |\n     |\n     |\n=======",
+      " +---+\n |   |\n O   |\n     |\n     |\n     |\n=======",
+      " +---+\n |   |\n O   |\n |   |\n     |\n     |\n=======",
+      " +---+\n |   |\n O   |\n/|\\  |\n     |\n     |\n=======",
+      " +---+\n |   |\n O   |\n/|\\  |\n/ \\  |\n     |\n=======",
+    ];
+    const words = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+    const $ = id => document.getElementById(id);
+    let max, maxAttempts, target, attempts, over;
+
+    function newGame() {
+      target = Math.floor(Math.random() * max) + 1;
+      attempts = 0;
+      over = false;
+      $("guessInput").disabled = false;
+      $("guessInput").value = "";
+      $("feedback").textContent = "";
+      $("finalMessage").textContent = "";
+      $("again").style.display = "none";
+      $("hangman").textContent = "Hangman...";
+      $("triesLeft").textContent = `You have ${maxAttempts} tries left.`;
+      $("guessInput").focus();
+    }
+
+    function endGame(text) {
+      over = true;
+      $("finalMessage").textContent = text;
+      $("guessInput").disabled = true;
+      $("again").style.display = "inline-block";
+    }
+
+    function makeGuess(event) {
+      event.preventDefault();
+      if (over) return;
+      const guess = parseInt($("guessInput").value, 10);
+      if (!guess || guess < 1 || guess > max) {
+        $("feedback").textContent = `Please enter a number between 1 and ${max}.`;
+        return;
+      }
+      $("hangman").textContent = hangmanStages[Math.min(attempts, hangmanStages.length - 1)];
+      attempts++;
+      $("triesLeft").textContent = `You have ${maxAttempts - attempts} tries left.`;
+      $("guessInput").value = "";
+
+      if (guess === target) {
+        $("feedback").textContent = `You got it in ${attempts} ${attempts === 1 ? "try" : "tries"}! The number was ${target}.`;
+        $("triesLeft").textContent = "";
+        endGame("🎉 You win!");
+        Hunt.win();
+        return;
+      }
+      $("feedback").textContent = guess < target ? `${guess} is too low! Try again.` : `${guess} is too high! Try again.`;
+      if (attempts >= maxAttempts) {
+        $("feedback").textContent = `The number was ${target}.`;
+        endGame("Sorry, you've used all your tries.");
+      }
+    }
+
+    $("form").addEventListener("submit", makeGuess);
+    $("again").addEventListener("click", newGame);
+
+    Hunt.start(station => {
+      max = Hunt.option(station, "max", 100);
+      maxAttempts = Hunt.option(station, "tries", 6);
+      $("max").textContent = max;
+      $("guessInput").max = max;
+      $("triesWord").textContent = words[maxAttempts] || maxAttempts;
+      newGame();
+    });
+  </script>
+</body>
+</html>

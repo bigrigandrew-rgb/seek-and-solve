@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cat and Mouse Programming Puzzle</title>
+  <style>
+    body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 0 10px; }
+    #grid { display: grid; gap: 1px; margin: 20px 0; }
+    .cell {
+      width: 32px; height: 32px; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+    }
+    textarea { width: 300px; max-width: 90vw; height: 100px; font-size: 1em; }
+    button { font-size: 1em; padding: 6px 18px; margin-top: 6px; cursor: pointer; }
+    #result { font-weight: bold; margin-top: 10px; min-height: 1.4em; text-align: center; }
+  </style>
+</head>
+<body>
+  <h2>Cat and Mouse Programming Puzzle</h2>
+  <p>The object of this game is to write a program <br>
+  for the cat to tell it how to catch the mouse. <br>
+  You can use commands "left" "right" "up" and "down" <br>
+  followed by a number of squares, for example:<br>
+  <br><code>right 3<br>down 2</code></p>
+  <textarea id="commands" placeholder="Enter your program here..." spellcheck="false"></textarea>
+  <button id="goButton">Go</button>
+  <div id="result"></div>
+  <div id="grid"></div>
+
+  <script src="../common/game.js"></script>
+  <script>
+    const grid = document.getElementById("grid");
+    const result = document.getElementById("result");
+    const button = document.getElementById("goButton");
+    const cells = [];
+    let gridSize, catPos, mousePos, running = false;
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    function buildGrid() {
+      grid.style.gridTemplateColumns = `repeat(${gridSize}, 32px)`;
+      grid.style.gridTemplateRows = `repeat(${gridSize}, 32px)`;
+      for (let i = 0; i < gridSize * gridSize; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        grid.appendChild(cell);
+        cells.push(cell);
+      }
+    }
+
+    const getCell = (x, y) => cells[y * gridSize + x];
+    const randomPosition = () => ({ x: Math.floor(Math.random() * gridSize), y: Math.floor(Math.random() * gridSize) });
+
+    function setResult(text, color = "black") {
+      result.textContent = text;
+      result.style.color = color;
+    }
+
+    function placeCharacters() {
+      setResult("");
+      cells.forEach(cell => cell.textContent = "");
+      catPos = randomPosition();
+      do { mousePos = randomPosition(); } while (mousePos.x === catPos.x && mousePos.y === catPos.y);
+      getCell(catPos.x, catPos.y).textContent = "🐱";
+      getCell(mousePos.x, mousePos.y).textContent = "🐭";
+    }
+
+    async function runProgram() {
+      running = true;
+      setResult("");
+      const lines = document.getElementById("commands").value.trim().split("\n").filter(l => l.trim());
+      let x = catPos.x;
+      let y = catPos.y;
+      const validDirs = ["left", "right", "up", "down"];
+
+      for (const line of lines) {
+        const [dirRaw, stepsStr] = line.trim().split(/\s+/);
+        const dir = (dirRaw || "").toLowerCase();
+        const steps = parseInt(stepsStr, 10);
+
+        if (!validDirs.includes(dir) || isNaN(steps)) {
+          getCell(x, y).textContent = "❌";
+          setResult(`Program error on line "${line.trim()}". Please try again.`, "darkred");
+          await sleep(1000);
+          await mouseEscape();
+          return;
+        }
+
+        for (let i = 0; i < steps; i++) {
+          if (dir === "left") x = Math.max(0, x - 1);
+          if (dir === "right") x = Math.min(gridSize - 1, x + 1);
+          if (dir === "up") y = Math.max(0, y - 1);
+          if (dir === "down") y = Math.min(gridSize - 1, y + 1);
+
+          await sleep(150);
+          cells.forEach(cell => { if (cell.textContent === "🐱") cell.textContent = ""; });
+          getCell(x, y).textContent = "🐱";
+
+          if (x === mousePos.x && y === mousePos.y) {
+            setResult("🎉 You win! You caught the mouse!", "darkgreen");
+            finish();
+            Hunt.win();
+            return;
+          }
+        }
+      }
+
+      setResult("🐱 goes hungry.", "darkred");
+      await sleep(1000);
+      await mouseEscape();
+    }
+
+    async function mouseEscape() {
+      const directions = [{ dx: -1, dy: 0 }, { dx: 1, dy: 0 }, { dx: 0, dy: -1 }, { dx: 0, dy: 1 }];
+      const dir = directions[Math.floor(Math.random() * directions.length)];
+      let { x, y } = mousePos;
+      while (x >= 0 && x < gridSize && y >= 0 && y < gridSize) {
+        if (getCell(x, y).textContent === "🐭") getCell(x, y).textContent = "";
+        x += dir.dx;
+        y += dir.dy;
+        if (x >= 0 && x < gridSize && y >= 0 && y < gridSize && !getCell(x, y).textContent) {
+          getCell(x, y).textContent = "🐭";
+          await sleep(150);
+          getCell(x, y).textContent = "";
+        }
+      }
+      result.textContent += " 🐭 ran away!";
+      finish();
+    }
+
+    function finish() {
+      running = false;
+      button.textContent = "Reset";
+    }
+
+    button.addEventListener("click", () => {
+      if (running) return;
+      if (button.textContent === "Go") runProgram();
+      else {
+        placeCharacters();
+        button.textContent = "Go";
+        document.getElementById("commands").value = "";
+      }
+    });
+
+    Hunt.start(station => {
+      gridSize = Hunt.option(station, "size", 16);
+      buildGrid();
+      placeCharacters();
+    });
+  </script>
+</body>
+</html>

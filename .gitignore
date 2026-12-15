@@ -1,0 +1,11 @@
+# Originals of the 2025 hunts (real clues and names) - kept locally, never published
+/_archive/
+
+# Build output and your real hunts (their passwords must stay secret)
+/build/
+/hunts/private/
+
+# Python
+/.venv/
+__pycache__/
+*.pyc

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hidden Image Puzzle</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 0 auto; padding: 20px; text-align: center; }
+    p.poem { font-size: 1.15em; line-height: 1.5; }
+    img { width: 100%; max-width: 640px; height: auto; border: 1px solid #ccc; }
+    .download { display: block; margin: 6px 0 14px; }
+    details { margin-top: 20px; text-align: left; background: #f9f9f9; padding: 10px; border-left: 4px solid #007acc; }
+    summary { font-weight: bold; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Hidden Image Puzzle</h1>
+  <p class="poem">
+    The next clue is here, no need to roam,<br>
+    It's hidden inside this very home.<br>
+    Locked in an image, but out of sight,<br>
+    What tools can reveal its secret light?
+  </p>
+
+  <img id="picture" alt="A dark picture">
+  <a id="picture-link" class="download" download="secret.png">Download the picture</a>
+
+  <details>
+    <summary>Need a hint?</summary>
+    <ol>
+      <li>Save the picture to your computer.</li>
+      <li>Open it at <a href="https://www.photopea.com" target="_blank" rel="noopener">Photopea.com</a> (or any photo editor).</li>
+      <li>The picture isn't really black. It's <em>very, very</em> dark.</li>
+      <li>Try Image → Adjustments → <strong>Levels</strong> and drag the white slider almost all the way to the left.
+        Brightness &amp; Contrast or Curves can work too.</li>
+    </ol>
+  </details>
+
+  <script src="../common/game.js"></script>
+  <script>
+    Hunt.start(station => {
+      const image = (station && station.secret && station.secret.images && station.secret.images[0]) || "demo.png";
+      document.getElementById("picture").src = image;
+      document.getElementById("picture-link").href = image;
+      if (!Hunt.option(station, "hint", true)) document.querySelector("details").remove();
+    });
+  </script>
+</body>
+</html>

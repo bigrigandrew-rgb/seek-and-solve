@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>{{TITLE}}</title>
+  <link rel="stylesheet" href="assets/hunt.css">
+</head>
+<body>
+  <form id="gate" class="card">
+    <div class="lock" aria-hidden="true">🔒</div>
+    <h1>{{TITLE}}</h1>
+    <p>You found a station! Enter the password to open its puzzle.</p>
+    <input id="pw" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+    <button>Unlock</button>
+    <p id="msg" role="status"></p>
+  </form>
+
+  <iframe id="game" title="Puzzle" hidden></iframe>
+  <button id="show-clue" hidden>🔑 Show my clue</button>
+
+  <div id="reveal" hidden>
+    <div class="card" role="dialog" aria-labelledby="reveal-title">
+      <div class="party" aria-hidden="true">🎉</div>
+      <h1 id="reveal-title">You solved it!</h1>
+      <p>Here's where to look next:</p>
+      <p class="clue" id="reveal-clue"></p>
+      <p id="reveal-password-row">Password for the next station:<br><span class="password" id="reveal-password"></span></p>
+      <p id="reveal-nopass" hidden>That was the last station. Find the final page!</p>
+      <button id="close-reveal" class="secondary">Back to the game</button>
+    </div>
+  </div>
+
+  <script>window.STATION = {{STATION}};</script>
+  <script src="assets/hunt.js"></script>
+</body>
+</html>

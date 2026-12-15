@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f4e9">
+<title>Animal Grid</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f6f4e9;
+    --card: #fffdf5;
+    --ink: #203b31;
+    --muted: #4e6257;
+    --line: #d9ded0;
+    --green: #245341;
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: radial-gradient(ellipse at top, #e7eddb, transparent 580px), var(--paper);
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 42px 24px 34px; }
+  header { display: flex; align-items: center; gap: 15px; margin-bottom: 22px; }
+  .brand-icon {
+    display: grid; place-items: center; width: 54px; aspect-ratio: 1;
+    border-radius: 16px; background: var(--green); font-size: 27px;
+  }
+  h1, h2 { font-family: Georgia, serif; font-weight: 600; margin: 0; line-height: 1.1; }
+  h1 { font-size: clamp(2rem, 6vw, 2.8rem); letter-spacing: -.05em; }
+  h2 { font-size: 1.45rem; letter-spacing: -.025em; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; align-items: start; }
+  .card { border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+  .play { padding: clamp(10px, 3vw, 22px); box-shadow: 0 12px 25px #243c2e0b; }
+  .guide { padding: 20px; }
+  .toolbar, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .toolbar { margin-bottom: 12px; }
+  .actions { margin-top: 12px; }
+  .progress { margin-left: auto; font-size: .9rem; font-weight: 700; white-space: nowrap; }
+  button, select {
+    font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line);
+    font-size: .875rem; font-weight: 650; border-radius: 9px; min-height: 42px;
+    padding: 7px 11px;
+  }
+  button, select, .control { cursor: pointer; }
+  button:hover, select:hover { border-color: var(--green); }
+  button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 3px solid #2e806a; outline-offset: 2px;
+  }
+  button:disabled { cursor: default; opacity: .55; }
+  .primary, .mode[aria-pressed="true"] {
+    background: var(--green); color: #fff; border-color: var(--green);
+  }
+  .primary:hover { background: #173f30; }
+  .modes { display: inline-flex; gap: 4px; border-radius: 12px; padding: 3px; background: #e9eee3; }
+  .mode { min-height: 36px; border-color: transparent; background: transparent; }
+  .check { margin-left: auto; }
+  .control { display: flex; align-items: center; gap: 7px; font-size: .875rem; }
+  input { accent-color: var(--green); width: 16px; height: 16px; margin: 0; }
+  .grid {
+    --size: 12;
+    display: grid; gap: 0; border: 3px solid var(--ink); border-radius: 9px;
+    overflow: hidden; background: var(--ink); touch-action: manipulation;
+  }
+  .grid-row > div { min-width: 0; }
+  .grid-row { display: grid; grid-template-columns: repeat(var(--size), minmax(0, 1fr)); }
+  .tile {
+    --top: 0px; --left: 0px;
+    display: grid; place-items: center; position: relative;
+    width: 100%; min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 0;
+    background: var(--tile); color: #23372d;
+    font: 700 clamp(.75rem, 2.8vw, 1.3rem)/1 system-ui, sans-serif;
+    isolation: isolate;
+    user-select: none;
+  }
+  .tile::before, .tile::after { content: ""; position: absolute; pointer-events: none; }
+  .tile::before { inset: 0; border-top: var(--top) solid #283e33; border-left: var(--left) solid #283e33; }
+  .tile::after { inset: 0; border-top: 1px solid #263c3428; border-left: 1px solid #263c3428; }
+  @media (hover: hover) { .tile:hover { filter: brightness(.92); } }
+  .tile:focus-visible { outline: 2px solid #172b22; outline-offset: -3px; z-index: 2; }
+  .tile[data-state="auto"] { color: #23372d88; }
+  .tile[data-state="animal"] { font-size: clamp(.8rem, 3.2vw, 1.6rem); }
+  .tile[data-conflict="true"] .symbol { border-radius: 5px; outline: 2px solid #9a2624; background: #fff0eb; }
+  .region-id { font-size: .65em; font-variant-numeric: tabular-nums; }
+  .tile .region-id { display: none; }
+  .grid.show-ids .tile[data-state="blank"] .region-id { display: inline; }
+  .grid.show-ids .tile[data-state="auto"] .region-id,
+  .grid.show-ids .tile[data-state="empty"] .region-id,
+  .grid.show-ids .tile[data-state="animal"] .region-id {
+    position: absolute; bottom: 2px; right: 2px; display: inline;
+    color: #23372d; font-size: clamp(.42rem, 1.2vw, .61rem);
+    background: var(--tile); padding: 0 1px; border-radius: 2px;
+  }
+  .status { color: var(--muted); font-size: .875rem; margin: 10px 0 0; min-height: 1.5em; }
+  .status[data-message="error"] { color: #952724; }
+  .status[data-message="win"] { color: #1a6241; font-weight: 750; }
+  .guide ul { margin: 13px 0 18px; padding-left: 20px; color: var(--muted); font-size: .925rem; }
+  .guide li + li { margin-top: 8px; }
+  .guide .control { border-top: 1px solid var(--line); padding-top: 15px; }
+  .keys { color: var(--muted); font-size: .8rem; margin: 12px 0 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 730px) {
+    .wrap { max-width: 600px; padding: 19px 10px 26px; }
+    header { margin: 0 6px 14px; }
+    .brand-icon { width: 44px; border-radius: 12px; font-size: 22px; }
+    .layout { grid-template-columns: 1fr; gap: 12px; }
+    .guide { padding: 16px; }
+  }
+  @media (max-width: 365px) {
+    .wrap { padding-inline: 6px; }
+    .play { padding: 7px; }
+    button, select { padding-inline: 7px; }
+    .toolbar, .actions { gap: 5px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="brand-icon" aria-hidden="true">🦊</span>
+    <h1>Animal Grid</h1>
+  </header>
+  <div class="layout">
+    <section class="card play" aria-label="Play Animal Grid">
+      <div class="toolbar">
+        <label for="size" class="sr-only">Board size</label>
+        <select id="size">
+          <option value="6">6 × 6</option>
+          <option value="8">8 × 8</option>
+          <option value="10">10 × 10</option>
+          <option value="12" selected>12 × 12</option>
+        </select>
+        <button id="new-board" class="primary">New puzzle</button>
+        <span id="progress" class="progress"></span>
+      </div>
+      <div id="board" class="grid" role="grid" aria-label="Puzzle board" aria-describedby="rules"></div>
+      <div class="actions">
+        <div class="modes" role="group" aria-label="Tile action">
+          <button class="mode" id="animal-mode" aria-pressed="true"><span aria-hidden="true">🦊</span> Animal</button>
+          <button class="mode" id="empty-mode" aria-pressed="false"><span aria-hidden="true">×</span> Empty</button>
+        </div>
+        <button id="undo" disabled>Undo</button>
+        <button id="check" class="check">Check</button>
+      </div>
+      <p id="status" class="status" role="status">Tap a tile to place an animal.</p>
+    </section>
+    <aside class="card guide">
+      <h2>How to play</h2>
+      <ul id="rules">
+        <li>Place one animal in each row, column, and color region.</li>
+        <li>Animals can’t touch, even diagonally. The eight surrounding tiles are marked with dots.</li>
+        <li>Use <strong>Empty</strong> to cross out tiles. Tap a tile again in the same mode to remove your mark.</li>
+      </ul>
+      <label class="control"><input type="checkbox" id="show-ids"> Show region numbers</label>
+      <p class="keys">Use arrow keys to move, Space to use the selected mode, or X to mark a tile empty.</p>
+    </aside>
+  </div>
+</main>
+<script src="../common/game.js"></script>
+<script>
+"use strict";
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+function hiddenAnimals(size) {
+  const columns = shuffle(Array.from({ length: size }, (_, i) => i));
+  const chosen = [];
+  function place(row, used) {
+    if (row === size) return true;
+    for (const col of columns) {
+      if ((used & (1 << col)) || Math.abs(col - chosen[row - 1]) <= 1) continue;
+      chosen[row] = col;
+      if (place(row + 1, used | (1 << col))) return true;
+    }
+    return false;
+  }
+  place(0, 0);
+  return chosen.map((col, row) => row * size + col);
+}
+
+function neighbors(cell, size, diagonals = false) {
+  const row = Math.floor(cell / size);
+  const col = cell % size;
+  const cells = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if ((!dx && !dy) || (!diagonals && dx && dy)) continue;
+      const y = row + dy;
+      const x = col + dx;
+      if (y >= 0 && y < size && x >= 0 && x < size) cells.push(y * size + x);
+    }
+  }
+  return cells;
+}
+
+// A cell may join a later region if an earlier animal would rule it out.
+function growRegions(size, animals, edges, near, lastOnly = false) {
+  const order = shuffle(Array.from({ length: size }, (_, i) => i));
+  const ranks = Array(size);
+  order.forEach((color, rank) => { ranks[color] = rank; });
+  const earliest = Array(size * size).fill(size);
+  for (const color of order) {
+    const animal = animals[color];
+    for (let i = 0; i < size; i++) {
+      earliest[color * size + i] = Math.min(earliest[color * size + i], ranks[color]);
+      const columnCell = i * size + animal % size;
+      earliest[columnCell] = Math.min(earliest[columnCell], ranks[color]);
+    }
+    for (const cell of near[animal]) earliest[cell] = Math.min(earliest[cell], ranks[color]);
+  }
+  const regions = Array(size * size).fill(-1);
+  const frontiers = animals.map((cell, color) => {
+    regions[cell] = color;
+    return [...edges[cell]];
+  });
+  const active = lastOnly ? [order[size - 1]] : [...order];
+  while (active.length) {
+    const index = Math.floor(Math.random() * active.length);
+    const color = active[index];
+    const frontier = frontiers[color];
+    const edge = Math.floor(Math.random() * frontier.length);
+    const cell = frontier[edge];
+    frontier[edge] = frontier[frontier.length - 1];
+    frontier.pop();
+    if (regions[cell] === -1 && earliest[cell] < ranks[color]) {
+      regions[cell] = color;
+      for (const next of edges[cell]) {
+        if (regions[next] === -1) frontier.push(next);
+      }
+    }
+    if (!frontier.length) {
+      active[index] = active[active.length - 1];
+      active.pop();
+    }
+  }
+  return regions;
+}
+
+function countSolutions(regions, size, near) {
+  const groups = Array.from({ length: 3 * size }, () => []);
+  const memberships = regions.map((color, cell) => {
+    const groupIds = [Math.floor(cell / size), size + cell % size, 2 * size + color];
+    for (const group of groupIds) groups[group].push(cell);
+    return groupIds;
+  });
+  const blocked = new Uint8Array(regions.length);
+  const filled = new Uint8Array(groups.length);
+  const available = groups.map(group => group.length);
+  const exclusions = memberships.map((ids, cell) =>
+    [...new Set([...ids.flatMap(id => groups[id]), ...near[cell]])]);
+  let solutions = 0;
+  function search(left) {
+    if (!left) {
+      solutions++;
+      return;
+    }
+    let best = -1;
+    let fewest = Infinity;
+    for (let id = 0; id < groups.length; id++) {
+      if (filled[id]) continue;
+      if (available[id] === 0) return;
+      if (available[id] < fewest) {
+        best = id;
+        fewest = available[id];
+      }
+    }
+    for (const cell of groups[best]) {
+      if (blocked[cell]) continue;
+      for (const id of memberships[cell]) filled[id] = 1;
+      for (const other of exclusions[cell]) {
+        if (blocked[other]++ === 0) {
+          for (const id of memberships[other]) available[id]--;
+        }
+      }
+      search(left - 1);
+      if (solutions === 2) return;
+      for (const other of exclusions[cell]) {
+        if (--blocked[other] === 0) {
+          for (const id of memberships[other]) available[id]++;
+        }
+      }
+      for (const id of memberships[cell]) filled[id] = 0;
+    }
+  }
+  search(size);
+  return solutions;
+}
+
+// A boundary tile can change color if its original region stays connected.
+function canMove(cell, color, regions, edges, regionSize) {
+  const same = edges[cell].filter(next => regions[next] === color);
+  if (same.length === 1) return true;
+  const visited = new Set([cell, same[0]]);
+  const queue = [same[0]];
+  for (const next of queue) {
+    for (const other of edges[next]) {
+      if (regions[other] === color && !visited.has(other)) {
+        visited.add(other);
+        queue.push(other);
+      }
+    }
+  }
+  return visited.size === regionSize;
+}
+
+function makePuzzle(size) {
+  const edges = Array.from({ length: size * size }, (_, cell) => neighbors(cell, size));
+  const near = edges.map((_, cell) => neighbors(cell, size, true));
+  const animals = hiddenAnimals(size);
+  let regions = growRegions(size, animals, edges, near);
+  for (let attempt = 0; regions.includes(-1) && attempt < 16; attempt++) {
+    regions = growRegions(size, animals, edges, near);
+  }
+  // The final seed can reach every non-seed cell if it grows on its own.
+  if (regions.includes(-1)) regions = growRegions(size, animals, edges, near, true);
+  const seeds = new Set(animals);
+  const counts = Array(size).fill(0);
+  for (const color of regions) counts[color]++;
+  const cells = regions.map((_, cell) => cell).filter(cell => !seeds.has(cell));
+
+  // Vary the shapes and reduce very small regions while checking uniqueness.
+  for (let round = 0; round < 3; round++) {
+    for (const cell of shuffle(cells)) {
+      const from = regions[cell];
+      const targets = [...new Set(edges[cell].map(next => regions[next]))];
+      for (const to of shuffle(targets)) {
+        if (to === from || counts[from] < 3 || counts[from] <= counts[to] + 1) continue;
+        if (!canMove(cell, from, regions, edges, counts[from])) break;
+        regions[cell] = to;
+        if (countSolutions(regions, size, near) === 1) {
+          counts[from]--;
+          counts[to]++;
+          break;
+        }
+        regions[cell] = from;
+      }
+    }
+  }
+  return { regions, animals, near };
+}
+
+const regionColors = [
+  ["Mint", "#a9dbab"], ["Apricot", "#ffb687"], ["Sky", "#a7cef7"],
+  ["Butter", "#f8df72"], ["Lilac", "#d7b8ed"], ["Rose", "#f5a8bb"],
+  ["Aqua", "#8bdacb"], ["Sand", "#e2c7a8"], ["Leaf", "#c2da79"],
+  ["Periwinkle", "#b9b9f2"], ["Terracotta", "#d99784"], ["Slate", "#b8c9ce"]
+];
+const sizes = [6, 8, 10, 12];
+let storageKey = "animal-grid-v1";
+const board = document.querySelector("#board");
+const sizeSelect = document.querySelector("#size");
+const progress = document.querySelector("#progress");
+const status = document.querySelector("#status");
+const showIds = document.querySelector("#show-ids");
+const animalMode = document.querySelector("#animal-mode");
+const emptyMode = document.querySelector("#empty-mode");
+const undoButton = document.querySelector("#undo");
+let size, puzzle, marks, tiles, activeCell;
+let history = [];
+let mode = "animal";
+
+function loadGame() {
+  try {
+    const game = JSON.parse(localStorage.getItem(storageKey));
+    if (!game || !sizes.includes(game.size)) return null;
+    const { size: savedSize, regions, marks: savedMarks } = game;
+    const length = savedSize * savedSize;
+    if (!Array.isArray(regions) || regions.length !== length ||
+        regions.some(color => !Number.isInteger(color) || color < 0 || color >= savedSize) ||
+        new Set(regions).size !== savedSize ||
+        !Array.isArray(savedMarks) || savedMarks.length !== length ||
+        savedMarks.some(mark => !["blank", "animal", "empty"].includes(mark))) return null;
+    return game;
+  } catch {
+    return null;
+  }
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({ size, regions: puzzle.regions, marks, showIds: showIds.checked }));
+  } catch {
+    // Play continues if the browser blocks local storage.
+  }
+}
+
+function message(text, kind = "") {
+  status.textContent = text;
+  status.dataset.message = kind;
+}
+
+function buildBoard() {
+  board.replaceChildren();
+  board.style.setProperty("--size", size);
+  tiles = [];
+  activeCell = 0;
+  for (let row = 0; row < size; row++) {
+    const line = document.createElement("div");
+    line.className = "grid-row";
+    line.setAttribute("role", "row");
+    for (let col = 0; col < size; col++) {
+      const cell = row * size + col;
+      const color = puzzle.regions[cell];
+      const slot = document.createElement("div");
+      slot.setAttribute("role", "gridcell");
+      const button = document.createElement("button");
+      const symbol = document.createElement("span");
+      const regionId = document.createElement("span");
+      button.className = "tile";
+      button.dataset.cell = cell;
+      button.tabIndex = cell === 0 ? 0 : -1;
+      button.style.setProperty("--tile", regionColors[color][1]);
+      if (row && color !== puzzle.regions[cell - size]) button.style.setProperty("--top", "2px");
+      if (col && color !== puzzle.regions[cell - 1]) button.style.setProperty("--left", "2px");
+      symbol.className = "symbol";
+      regionId.className = "region-id";
+      regionId.textContent = color + 1;
+      for (const child of [symbol, regionId]) child.setAttribute("aria-hidden", "true");
+      button.append(symbol, regionId);
+      slot.append(button);
+      line.append(slot);
+      tiles.push({ button, symbol, label: `Row ${row + 1}, column ${col + 1}, ${regionColors[color][0]}, region ${color + 1}` });
+    }
+    board.append(line);
+  }
+}
+
+function inspectBoard() {
+  const animals = [];
+  const auto = new Set();
+  const conflicts = new Set();
+  const occupied = new Map();
+  const broken = new Set();
+  marks.forEach((mark, cell) => {
+    if (mark !== "animal") return;
+    animals.push(cell);
+    const groups = [
+      ["row", Math.floor(cell / size)],
+      ["column", cell % size],
+      ["color region", puzzle.regions[cell]]
+    ];
+    for (const [kind, value] of groups) {
+      const key = kind + value;
+      if (occupied.has(key)) {
+        broken.add(kind);
+        conflicts.add(cell);
+        conflicts.add(occupied.get(key));
+      } else {
+        occupied.set(key, cell);
+      }
+    }
+    for (const neighbor of puzzle.near[cell]) {
+      auto.add(neighbor);
+      if (marks[neighbor] === "animal") {
+        broken.add("touching animals");
+        conflicts.add(cell);
+        conflicts.add(neighbor);
+      }
+    }
+  });
+  return { count: animals.length, auto, conflicts, broken };
+}
+
+function render(check = false) {
+  const { count, auto, conflicts, broken } = inspectBoard();
+  const icons = { animal: "🦊", empty: "×", auto: "·", blank: "" };
+  const labels = { animal: "animal", empty: "marked empty", auto: "cleared by a nearby animal", blank: "unmarked" };
+  const win = count === size && !conflicts.size;
+  for (const [cell, tile] of tiles.entries()) {
+    const state = marks[cell] === "blank" && auto.has(cell) ? "auto" : marks[cell];
+    const conflict = check && conflicts.has(cell);
+    tile.button.dataset.state = state;
+    tile.button.dataset.conflict = String(conflict);
+    tile.symbol.textContent = icons[state];
+    tile.button.setAttribute("aria-label", `${tile.label}, ${labels[state]}${conflict ? ", conflict" : ""}`);
+  }
+  progress.textContent = `${count} / ${size} animals`;
+  board.classList.toggle("show-ids", showIds.checked);
+  undoButton.disabled = history.length === 0;
+  if (win) {
+    message("Puzzle solved!", "win");
+    Hunt.win();
+  }
+  else if (check && conflicts.size) {
+    const duplicate = ["row", "column", "color region"].filter(kind => broken.has(kind));
+    const problems = [];
+    if (duplicate.length) problems.push(`Some animals share a ${duplicate.join(" or ")}.`);
+    if (broken.has("touching animals")) problems.push("Some animals are touching.");
+    message(problems.join(" "), "error");
+  } else if (check) {
+    const left = size - count;
+    message(`No conflicts so far. Place ${left} more ${left === 1 ? "animal" : "animals"}.`);
+  } else {
+    message(mode === "animal" ? "Tap a tile to place or remove an animal." : "Tap a tile to mark it empty or remove its mark.");
+  }
+}
+
+function setMode(next) {
+  mode = next;
+  animalMode.setAttribute("aria-pressed", String(mode === "animal"));
+  emptyMode.setAttribute("aria-pressed", String(mode === "empty"));
+  render();
+}
+
+function start(nextSize, saved = null) {
+  size = nextSize;
+  sizeSelect.value = size;
+  puzzle = saved ? {
+    regions: saved.regions,
+    near: saved.regions.map((_, cell) => neighbors(cell, size, true))
+  } : makePuzzle(size);
+  marks = saved ? saved.marks : Array(size * size).fill("blank");
+  history = [];
+  buildBoard();
+  setMode("animal");
+  saveGame();
+}
+
+function edit(cell, action) {
+  const previous = marks[cell];
+  history.push({ cell, previous });
+  marks[cell] = previous === action ? "blank" : action;
+  render();
+  saveGame();
+}
+
+function selectCell(cell, focus = false) {
+  tiles[activeCell].button.tabIndex = -1;
+  activeCell = cell;
+  tiles[cell].button.tabIndex = 0;
+  if (focus) tiles[cell].button.focus();
+}
+
+board.addEventListener("click", event => {
+  const button = event.target.closest(".tile");
+  if (!button) return;
+  const cell = Number(button.dataset.cell);
+  selectCell(cell);
+  edit(cell, mode);
+});
+board.addEventListener("keydown", event => {
+  const button = event.target.closest(".tile");
+  if (!button || event.ctrlKey || event.metaKey || event.altKey) return;
+  const cell = Number(button.dataset.cell);
+  const row = Math.floor(cell / size);
+  const col = cell % size;
+  const directions = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  if (Object.hasOwn(directions, event.key)) {
+    event.preventDefault();
+    const [dy, dx] = directions[event.key];
+    const y = Math.max(0, Math.min(size - 1, row + dy));
+    const x = Math.max(0, Math.min(size - 1, col + dx));
+    selectCell(y * size + x, true);
+  } else if (event.key.toLowerCase() === "x" && !event.repeat) {
+    event.preventDefault();
+    edit(cell, "empty");
+  }
+});
+
+animalMode.addEventListener("click", () => setMode("animal"));
+emptyMode.addEventListener("click", () => setMode("empty"));
+undoButton.addEventListener("click", () => {
+  const last = history.pop();
+  if (!last) return;
+  marks[last.cell] = last.previous;
+  render();
+  if (undoButton.disabled) animalMode.focus();
+  saveGame();
+});
+document.querySelector("#check").addEventListener("click", () => render(true));
+document.querySelector("#new-board").addEventListener("click", () => start(size));
+sizeSelect.addEventListener("change", () => start(Number(sizeSelect.value)));
+showIds.addEventListener("change", () => {
+  board.classList.toggle("show-ids", showIds.checked);
+  saveGame();
+});
+
+Hunt.start(station => {
+  let preferred = 12;
+  if (Hunt.embedded) {
+    // In a hunt every team plays the same board size, set by the hunt file.
+    preferred = Hunt.option(station, "size", 8);
+    storageKey += ":hunt";
+    sizeSelect.disabled = true;
+  }
+  let saved = loadGame();
+  if (Hunt.embedded && saved?.size !== preferred) saved = null;
+  showIds.checked = Boolean(saved?.showIds);
+  start(saved?.size ?? preferred, saved);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+# Example treasure hunt. Copy this file to start your own (see docs/designing-a-hunt.md).
+#
+# Keep your real hunt files in hunts/private/ - that folder is never committed,
+# so the passwords stay secret even though this repository is public.
+
+title: Example Treasure Hunt
+
+# The web address you will upload build/example/site/ to. The QR codes point here.
+# (You can also pass --base-url when you build.)
+base_url: https://example.org/hunt/
+
+# loop: true  -> the last station leads back to the first. Give every team a
+#                different start card and they all play every station.
+# loop: false -> one path from station 1 to the end, then the final page.
+loop: true
+
+# arcade: true shows the Puzzle Arcade menu at the site's front page.
+# Leave it false for a real hunt so the only way in is through the QR codes.
+arcade: false
+
+# Each station: a game, the password that opens it, where you hide its QR code
+# (for you), and the clue that leads players to it (shown at the station before).
+stations:
+  - name: rainbow
+    game: color-bars
+    password: hacker
+    hidden_at: Under the welcome mat by the front door
+    clue: |
+      Where we come in each day, where we say goodbye,
+      it's hiding, look closely, and say "I spy!"
+
+  - name: two-pictures
+    game: image-diff
+    password: roygbiv
+    hidden_at: Taped high on the playground fence
+    clue: |
+      Where you go out to play, look up, up, away,
+      scan the code you will find, don't be blind!
+    options:
+      # photo: my-photo.jpg   # any photo of yours, path relative to this file
+      caption: The next password is hidden between the two pictures
+
+  - name: lucky-number
+    game: guess-number
+    password: glass ladder
+    hidden_at: Next to the sign on the office door
+    clue: |
+      By the office, where you enter the door,
+      by the words on the wall is the next clue's lore.
+    options:
+      max: 100
+      tries: 6
+
+  - name: terminal
+    game: terminal
+    password: guessed
+    hidden_at: In the corner behind the gym door
+    clue: |
+      Where you go out to play, just by the door,
+      in a corner not seen, there's something more.
+
+  - name: cat-and-mouse
+    game: cat-mouse
+    password: homework
+    hidden_at: Under the lunchroom microwave
+    clue: |
+      Where the food is eaten, where your meal gets warm,
+      enter the time, look low for the next clue's charm.
+
+  - name: typing
+    game: typing-zap
+    password: gameplay
+    hidden_at: Under a chair in the waiting area
+    clue: |
+      Where you sit in your seat, waiting for the teacher,
+      or your day is complete, you'll find the next feature.
+    options:
+      seconds: 60
+
+  - name: dark-picture
+    game: hidden-image
+    password: go faster
+    hidden_at: Inside the far right cabinet in the art room
+    clue: |
+      Look inside the cabinet on the far right
+      in the art room for your next clue.
+
+  - name: animals
+    game: animal-grid
+    password: secret light
+    hidden_at: Under the teacher's desk
+    clue: |
+      Beneath the place where lessons unfold,
+      you'll find a secret, brave and bold.
+      Not just any desk, but look with care:
+      the one where the teacher sits, it's hiding there!
+    options:
+      size: 6
+
+finale:
+  title: You win! Congratulations!
+  hidden_at: Give the link to teams once they have all the passwords
+  message: |
+    You worked together, step by step,
+    thinking, searching, what a quest!
+    Every clue, you cracked with style.
+    Great job, great fun. Let's do it again!
+  show_games: true

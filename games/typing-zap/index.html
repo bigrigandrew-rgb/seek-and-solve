@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Typing Zap</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #15141f; color: white; overflow: hidden; }
+    canvas { display: block; }
+    #menu {
+      position: absolute; top: 80px; left: 20px; background: #222; padding: 20px; border-radius: 10px; z-index: 10;
+      box-shadow: 0 8px 30px #0008;
+    }
+    #menu h1 { margin: 0 0 6px; font-size: 1.6em; }
+    #menu p { margin: 0 0 16px; color: #bbb; max-width: 18em; font-size: 0.9em; }
+    #menu select, #menu button { font-size: 1em; }
+    #gameInput {
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); font-size: 24px; padding: 5px;
+      width: 300px; display: none; z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>⚡ Typing Zap</h1>
+  <p>Type the falling words and press Enter to zap them. Keep your score above zero until the clock runs out!</p>
+  <label>Level:
+    <select id="levelSelect">
+      <option value="1">1 (Beginner)</option>
+      <option value="2">2 (Intermediate)</option>
+      <option value="3">3 (Advanced)</option>
+      <option value="4">4 (Science)</option>
+      <option value="5">5 (Bible)</option>
+    </select>
+  </label>
+  <br><br>
+  <label>Speed:
+    <select id="speedSelect">
+      <option value="1">Slow</option>
+      <option value="2">Medium</option>
+      <option value="3">Fast</option>
+    </select>
+  </label>
+  <br><br>
+  <button onclick="startGame()">Start Game</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+<input type="text" id="gameInput" placeholder="Type here..." autocomplete="off" autocapitalize="off" spellcheck="false">
+
+<script src="../common/game.js"></script>
+<script src="words.js"></script>
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const input = document.getElementById("gameInput");
+const levelSelect = document.getElementById("levelSelect");
+const speedSelect = document.getElementById("speedSelect");
+const background = document.createElement("canvas");
+
+let words = [];
+let fallingWords = [];
+let speed = 1;
+let level = 1;
+let lastSpawn = 0;
+const spawnInterval = 2000;
+let gameActive = false;
+let score = 10;
+let duration = 60;
+let timeLeft = 60;
+let gameTimer;
+
+// A starry night with a few floating keyboard keys, drawn once per resize.
+function drawBackground() {
+  const w = background.width = canvas.width;
+  const h = background.height = canvas.height;
+  const g = background.getContext("2d");
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, "#1b1a2e");
+  sky.addColorStop(1, "#0d0c16");
+  g.fillStyle = sky;
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < (w * h) / 6000; i++) {
+    g.fillStyle = `rgba(255,255,255,${0.15 + Math.random() * 0.5})`;
+    const r = Math.random() * 1.4;
+    g.beginPath();
+    g.arc(Math.random() * w, Math.random() * h, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  const keys = "QWERTYUIOPASDFGHJKLZXCVBNM1234567890";
+  for (let i = 0; i < 9; i++) {
+    const size = 50 + Math.random() * 50;
+    const x = Math.random() * (w - size);
+    const y = Math.random() * (h - size);
+    g.save();
+    g.translate(x + size / 2, y + size / 2);
+    g.rotate((Math.random() - 0.5) * 0.8);
+    g.fillStyle = "rgba(255,255,255,0.05)";
+    g.strokeStyle = "rgba(255,255,255,0.09)";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.roundRect(-size / 2, -size / 2, size, size, size * 0.18);
+    g.fill();
+    g.stroke();
+    g.fillStyle = "rgba(255,255,255,0.12)";
+    g.font = `bold ${size * 0.5}px sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(keys[Math.floor(Math.random() * keys.length)], 0, 0);
+    g.restore();
+  }
+}
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  drawBackground();
+  ctx.drawImage(background, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function startGame() {
+  level = parseInt(levelSelect.value, 10);
+  speed = parseInt(speedSelect.value, 10);
+  words = WORDS[level] || WORDS[1];
+  document.getElementById("menu").style.display = "none";
+  input.style.display = "block";
+  input.value = "";
+  input.focus();
+  fallingWords = [];
+  lastSpawn = 0;
+  gameActive = true;
+  score = 10;
+  timeLeft = duration;
+
+  gameTimer = setInterval(() => {
+    timeLeft--;
+    if (timeLeft <= 0) {
+      endGame(`Congratulations, you win! Final Score: ${score}`);
+      Hunt.win();
+    }
+  }, 1000);
+
+  requestAnimationFrame(gameLoop);
+}
+
+function spawnWord() {
+  const word = words[Math.floor(Math.random() * words.length)];
+  ctx.font = "30px sans-serif";
+  const width = ctx.measureText(word).width;
+  fallingWords.push({ text: word, x: Math.random() * Math.max(10, canvas.width - width - 20), y: -30 });
+}
+
+function gameLoop(timestamp) {
+  if (!gameActive) return;
+
+  if (timestamp - lastSpawn > spawnInterval / speed) {
+    spawnWord();
+    lastSpawn = timestamp;
+  }
+
+  ctx.drawImage(background, 0, 0);
+  ctx.fillStyle = "white";
+  ctx.font = "30px sans-serif";
+  ctx.fillText(`Score: ${score}`, 20, 40);
+  ctx.fillText(`Time: ${timeLeft}s`, 240, 40);
+
+  for (const w of fallingWords) {
+    w.y += speed * 1.5;
+    ctx.fillText(w.text, w.x, w.y);
+  }
+
+  const missed = fallingWords.filter(w => w.y >= canvas.height);
+  score -= missed.length * 3 * level;
+  fallingWords = fallingWords.filter(w => w.y < canvas.height);
+
+  if (score < 0) {
+    endGame("Game Over!");
+    return;
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+input.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  const typed = input.value.trim();
+  const index = fallingWords.findIndex(w => w.text === typed);
+  if (index !== -1) {
+    fallingWords.splice(index, 1);
+    score += 5 * level;
+  } else {
+    score -= 2 * level;
+  }
+  input.value = "";
+  if (score < 0) endGame("Game Over!");
+});
+
+function endGame(message) {
+  if (!gameActive) return;
+  gameActive = false;
+  clearInterval(gameTimer);
+  input.style.display = "none";
+  alert(message);
+  document.getElementById("menu").style.display = "block";
+}
+
+Hunt.start(station => {
+  duration = Hunt.option(station, "seconds", 60);
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terminal Puzzle</title>
+  <style>
+    body { background-color: black; color: #00ff00; font-family: monospace; padding: 20px; margin: 0; }
+    #terminal {
+      height: 65vh; overflow-y: auto; border: 1px solid #00ff00; padding: 10px; margin-bottom: 10px;
+      white-space: pre-wrap; box-sizing: border-box;
+    }
+    input[type="text"] {
+      background-color: black; color: #00ff00; border: none; border-bottom: 1px solid #00ff00;
+      width: calc(100% - 2em); font-family: monospace; font-size: 1em; outline: none;
+    }
+    u { text-decoration-color: #00ff00; }
+  </style>
+</head>
+<body>
+  <h2>Welcome to the Terminal Puzzle</h2>
+  <p>Use the terminal below to discover the next clue and its password. Try using <u>ls</u> to list files and <u>cat filename</u> to read them.</p>
+
+  <div id="terminal"></div>
+  <div>&gt; <input type="text" id="input" autofocus autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+
+  <script src="../common/game.js"></script>
+  <script>
+    const terminal = document.getElementById("terminal");
+    const input = document.getElementById("input");
+    let files = {};
+    let solved = false;
+
+    function print(text) {
+      const line = document.createElement("div");
+      line.textContent = text;
+      terminal.appendChild(line);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function processCommand(command) {
+      print("> " + command);
+      const [cmd, ...args] = command.trim().split(/\s+/);
+      const arg = args.join(" ");
+
+      if (cmd === "ls") {
+        print(Object.keys(files).join("  "));
+      } else if (cmd === "cat") {
+        if (!arg) print("cat: which file? Try: cat " + Object.keys(files)[0]);
+        else if (Object.hasOwn(files, arg)) {
+          print(files[arg]);
+          if (arg === "password" && !solved) { solved = true; Hunt.win(); }
+        } else print(`cat: ${arg}: No such file`);
+      } else if (cmd === "help") {
+        print("Help? HELP! Who needs help, anyway? Look at the top, you have all the help you need!");
+      } else if (cmd === "clear") {
+        terminal.replaceChildren();
+      } else if (cmd === "whoami") {
+        print("a hacker, apparently");
+      } else if (cmd) {
+        print(`Unknown command: ${cmd}`);
+      }
+    }
+
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        processCommand(input.value);
+        input.value = "";
+      }
+    });
+
+    Hunt.start(station => {
+      const secret = (station && station.secret) || {
+        clue: "Where you go out to play,\njust by the door,\nin a corner not seen,\nthere's something more.",
+        password: "homework"
+      };
+      files = {
+        homework: "Math problems: 5+3=?, 9-4=?\nScience: Read pages 23-25.",
+        important: "Meeting tomorrow at 10am. Bring your report.",
+        clue: secret.clue + "\n\nIf you're reading this, you're on the right track.\nLook into the file named 'password' next.",
+        later: "This is just a test file. Try something else.",
+        password: secret.password ? "The password is: " + secret.password : "No password needed for the next one. Go find it!",
+        ...Hunt.option(station, "files", {})
+      };
+      input.focus();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Puzzle Arcade</title>
+  <link rel="stylesheet" href="common/arcade.css">
+</head>
+<body>
+  <main class="arcade">
+    <header>
+      <h1><span>Puzzle Arcade</span></h1>
+      <p>Small browser games and puzzles for curious kids. Some of them were built as stations in a QR-code treasure hunt.</p>
+    </header>
+    <ul class="games" id="games"></ul>
+    <footer><!-- links added when published --></footer>
+  </main>
+
+  <script src="common/catalog.js"></script>
+  <script>
+    const list = document.getElementById("games");
+    for (const game of window.GAME_CATALOG) {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.className = "game";
+      link.href = game.id + "/index.html";
+      link.innerHTML = `<span class="emoji" aria-hidden="true"></span><h2></h2><p></p>`;
+      link.querySelector(".emoji").textContent = game.emoji;
+      link.querySelector("h2").textContent = game.title;
+      link.querySelector("p").textContent = game.blurb;
+      if (game.hunt) {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = "Hunt station";
+        link.append(tag);
+      }
+      item.append(link);
+      list.append(item);
+    }
+  </script>
+</body>
+</html>
