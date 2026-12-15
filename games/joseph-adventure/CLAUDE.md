@@ -4,8 +4,8 @@
 
 A browser-based text adventure game for elementary school students learning
 to type and think logically. The game is set in the Biblical story of Joseph
-(Genesis 37–50) and runs as three static files (`index.html`, `joseph.css`,
-`joseph.js`) with no server, no login, and no external JavaScript. It is part
+(Genesis 37–50) and runs as plain static files (`index.html`, `joseph.css`,
+`joseph.js` and `levels/`) with no server, no login, and no external JavaScript. It is part
 of the Seek & Solve arcade (`games/index.html`), listed in
 `games/common/catalog.js` as free play only (`"hunt": false`).
 
@@ -39,8 +39,8 @@ Background images per room are planned for a later version. Do not add
 inline images without being asked.
 
 ### Plain static files
-The game is `index.html` + `joseph.css` + `joseph.js`, loaded with plain
-`<link>` and `<script src>` tags. No build tools, no npm, no bundlers, no
+The game is `index.html` + `joseph.css` + `joseph.js` + `levels/levelN.js`,
+loaded with plain `<link>` and `<script src>` tags. No build tools, no npm, no bundlers, no
 ES modules (so it still runs from `file://`). Teachers can share the
 folder or the arcade link.
 
@@ -64,122 +64,91 @@ alphanumeric string the student writes down) is planned as a fallback.
 
 ## Game Architecture
 
-### State Object
-```js
-{
-  room: "room_id",         // current room
-  inventory: ["item_id"],  // items the player is carrying
-  flags: { ... },          // boolean story flags (events triggered, etc.)
-  moves: 0                 // move counter
-}
-```
+`joseph.js` is the engine only. Each level is its own file, `levels/levelN.js`,
+which calls `addLevel({...})`. `index.html` loads the engine, then the level
+files in order, then calls `startGame()`. The full level plan, with the skills
+each level teaches, is in `LEVELS.md`.
 
-### Room Object
+### Level definition
 ```js
-{
-  id: "room_id",
-  name: "Display Name",
-  description: `Multi-line text shown on first visit or LOOK`,
-  exits: { north: "other_room_id", ... },
-  items: ["item_id"],       // items currently in this room
-  visited: false,
-  events: {
-    onEnter: (state) => { return ["line1", "line2"]; }
-  }
-}
+addLevel({
+  number: 3, title: "The Prison", player: "Joseph", start: "prison_hall",
+  startNeeds: {...}, startInventory: [...], startSilver: 0,
+  needsRate: 0.5,          // how fast needs rise (Level 1 = 1)
+  carryLimit: 2,           // optional
+  hideExits: true,         // don't list exits (Level 5 on)
+  hintCost: { sad: 4, tired: 0 },
+  intro: [...], newCommands: [["say [words]", "Speak"]],
+  rooms: {...}, items: {...},
+  specials: { roomId: { "exact typed phrase": (state) => result } },
+  command: (verb, arg, input, state) => true if handled,   // level verbs
+  hint: (state) => ({ id, tiers: [nudge, point, almost-tell] })
+});
 ```
+Every level starts fresh (`beginLevel`): inventory, needs, flags and rooms are
+reset. Room ids must be unique across all levels.
 
-### Item Object
-```js
-{
-  id: "item_id",
-  name: "display name",    // what the player types to reference it
-  description: `Text shown on INSPECT`,
-  takeable: true,
-  fixed: false
-}
-```
+### Room hooks
+`description` (string or function of state), `exits`, `items`, `itemQty`,
+`hidden` (found with `search`), `scenery` (things to inspect),
+`readables`, `people` (who can be given things), `restable`,
+`events.onEnter`, `beforeWalk(dir)` (return true to stop the walk),
+`exitBlocked`/`exitBlockedMsg`, `beforeTake`/`afterTake`,
+`beforeDrop`/`afterDrop`, `onGive(itemId, who)`, `sayDefault`, `noExitMsg`.
 
-### Special Commands
-Room-specific commands are registered in `GAME.specialCommands[room_id]`:
-```js
-{
-  "inspect pit": (state) => { return { lines: [...], moveToRoom: "room_id" }; }
-}
-```
+Items: `name`, `aliases`, `plural`, `stackable`, `weight` (0 = not counted for
+the carry limit or tiredness), `consumable`, `wearable`, `readText`.
 
-### Commands Implemented
-| Command              | Description                              |
-|----------------------|------------------------------------------|
-| `look`               | Describe current room                    |
-| `walk [direction]`   | Move north/south/east/west               |
-| `take [item]`        | Pick up an item                          |
-| `drop [item]`        | Drop a carried item                      |
-| `inspect [item]`     | Examine an item or feature               |
-| `inventory` / `inv`  | List carried items                       |
-| `pray`               | Context-sensitive; works in the pit      |
-| `wait`               | Context-sensitive; triggers pit escape   |
-| `save`               | Save state to localStorage               |
-| `load`               | Load state from localStorage             |
-| `help`               | Show command list                        |
+### Engine helpers for level code
+`print`, `printLines`, `moveToRoom`, `levelComplete(lines)` (prints after the
+command), `switchPlayer(name)`, `addNeed`, `has`, `countOf`, `isWearing`,
+`addToInventory`, `removeFromInventory`, `addToRoom`, `findNumber`, `hasAny`,
+`hasAll`, `anyOf`.
+
+Typed input is normalized (lowercase, punctuation removed) before matching, and
+numbers can be digits or words ("15", "fifteen").
+
+### Commands
+`look`, `walk`, `take`/`drop` (with numbers), `inspect`, `read`, `inventory`,
+`eat`, `drink`, `rest`, `status`, `pray`, `wait`, `say`, `give X to Y`, `wear`,
+`search`, `note`/`notes`, `hint`, `continue`, `restart` (this level),
+`new game`, `help`. Level-only verbs: `shave` (3), `buy`/`pay`/`load` (5),
+`seat` (6), `load N water` (7). Hidden teacher command: `teacher level N`.
+
+### Needs, hints and restarts
+- Needs rise every command at the level's `needsRate`. At 100, hunger and thirst
+  stop you walking; with no food or water nearby, three tries make you faint,
+  which restarts the current level. Tiredness at 100 needs `rest`; sadness at
+  100 needs `pray`.
+- Hints cost sadness and tiredness from Level 3 on.
+- Wrong answers to puzzles never end the game. Dead ends are only for moral
+  choices (Level 2).
+
+### Saving
+Saved to `localStorage` key `joseph_adventure_v2`: the state plus each room's
+items and visited flag. Version 1 saves are migrated on load.
 
 ---
 
-## Story Structure (Levels 1–2 — Complete)
+## Story Structure (Levels 1–7 — Complete)
 
-### Map (north is up)
+Each level file starts with a map comment. Rules for every map:
+- Every exit must be two-way and consistent (if A's north is B, B's south is A).
+- No two rooms in a level may sit on the same grid square. Different levels may
+  reuse the same grid (Level 5 is Level 1's land in famine).
+- Areas may be joined by one-way story events instead of exits.
+- The only deliberate exception is `egypt_road`'s south exit, which loops to
+  itself (the endless road).
 
-The world is split into areas joined by one-way story events, not by exits.
-Within an area, every exit must be two-way and consistent (if A's north is B,
-B's south is A) and no two rooms may sit on the same grid square. The only
-deliberate exception is `egypt_road`'s south exit, which loops to itself
-(the endless road).
-
-**Level 1, part 1: Canaan to Dothan**
-```
-                          dothan_fields
-                               |
- valley_path   rocky_slopes  palm_grove
-      |             |            |
- dothan_road — ridge_road_west — ridge_road_east — open_desert
-      |
- canaan_fields
-      |
- canaan_home  (start)
-```
-- `canaan_home` — Jacob's tent; collect the coat
-- `dothan_road` — Crossroads; a stranger points east
-- `valley_path`, `rocky_slopes`, `open_desert` — Dead ends ("not the right way")
-- `dothan_fields` — Brothers. With the coat you are pushed into the pit on
-  arrival; without it, `reveal` (or `inspect pit`) leads there
-
-**The pit** — `the_pit` has no exits; `pray`, then `wait` moves you to the camp.
-
-**Level 1, part 2: Merchants to Egypt**
-```
- desert_road — merchants_camp — flee_east
-      |
- egypt_road  ⟲ (south loops until the camel event)
-      ⇣ event
- egypt_market
-```
-- `flee_east` — Never a place you stay: its onEnter sends you back to the camp
-- `egypt_road` — Walk south until hunger/thirst/tiredness hits 100; after 3
-  failed walks you are put on a camel, and the next `walk south` moves you to
-  the market — **Level 1 end**
-
-**Level 2: Potiphar's house**
-```
-            potiphar_hall
-                 |
- potiphar_garden — potiphar_gates
-                 |
-            egypt_market
-```
-- `potiphar_hall` — Gold cup and necklace; taking them leads to `prison_dead`
-- `potiphar_garden` — Potiphar's wife blocks walking away: `flee` (or `run`) →
-  `prison_honor` (**Level 2 end**); `follow wife` → `prison_dead` (dead end)
-- `prison_dead`, `prison_honor` — No exits
+| Level | File | Player | Ends when |
+|---|---|---|---|
+| 1 Canaan to Egypt | level1.js | Joseph | Potiphar buys Joseph at the market |
+| 2 Potiphar's House | level2.js | Joseph | `flee` from Potiphar's wife |
+| 3 The Prison | level3.js | Joseph | shaved, robed, in the warden's room |
+| 4 The Palace | level4.js | Joseph | 15 sacks stored and counted |
+| 5 Famine in Canaan | level5.js | Judah | back in Egypt with Benjamin, gifts, 72 silver |
+| 6 The Silver Cup | level6.js | Benjamin, Judah, Joseph | `say do not be afraid` |
+| 7 Bring Father Home | level7.js | Judah, then Joseph | epilogue quiz answered |
 
 ### Room redirects
 An `onEnter` handler may set `state.room` to another room (auto-capture,
@@ -194,20 +163,16 @@ In `the_pit` there are no exits. The intended solution:
 3. `wait` → triggers the escape event and moves to `merchants_camp`
 
 This mirrors the Biblical theme: Joseph could not escape by his own strength.
+The same "stop and trust God" moment returns in Level 3 (pray before explaining
+dreams) and Level 7 (worship at Beersheba).
 
 ---
 
 ## Planned Features (Not Yet Built)
 
-- [x] Chapter 2: Potiphar's house
-- [ ] Chapter 3: Prison — interpret the butler and baker's dreams
-- [ ] Chapter 4: Pharaoh's dream — Joseph rises to power
-- [ ] Chapter 5: Brothers return to Egypt; Joseph reveals himself
-- [ ] `say [phrase]` command for dialogue puzzles
 - [ ] Per-room background images (full-screen, dark, thematic)
 - [ ] Printable save-code system (base64 or short alphanumeric)
 - [ ] `score` command showing progress
-- [ ] Teacher mode: a hidden command to jump to any room (for demos)
 
 ---
 
@@ -215,8 +180,11 @@ This mirrors the Biblical theme: Joseph could not escape by his own strength.
 
 - Language should be accessible to a 3rd–5th grader
 - Descriptions are evocative but not scary or violent
-- The pit scene conveys loneliness and prayer, not trauma
-- Scripture references are woven in naturally (not preachy)
+- The pit scene conveys loneliness and prayer, not trauma; the baker's fate is
+  told gently ("his dream does not end happily")
+- Scripture references are woven in naturally (not preachy). Quote short
+  phrases; for the long verse students type (Gen 46:3) use the public-domain
+  World English Bible.
 - Correct Biblical names: Jacob, Joseph, Reuben, Simeon, Levi, Judah,
   Potiphar, Pharaoh, Ishmaelites
 - Time period: approximately 1700 BC, ancient Near East
@@ -226,29 +194,24 @@ This mirrors the Biblical theme: Joseph could not escape by his own strength.
 ## File Structure
 
 ```
-index.html               ← game home 
-CLAUDE.md                ← this file
+index.html               ← game page; loads the engine and levels in order
 joseph.css
-joseph.js
+joseph.js                ← engine
+levels/level1.js … level7.js
+LEVELS.md                ← level plan and skills
+CLAUDE.md                ← this file
 ```
 
 ---
 
 ## How to Continue Development
 
-Open `index.html` in a browser to play. All game content (rooms, items,
-events, commands) is in the `GAME` object at the top of `joseph.js`. The
-engine (parser, output, state) is below it in the same file. Styles are in
-`joseph.css`.
+Open `index.html` in a browser to play. `teacher level N` jumps to any level.
 
-To add a new room:
-1. Add an entry to `GAME.rooms`
-2. Wire exits in adjacent rooms
-3. Add `onEnter` event if needed
-4. Add any new items to `GAME.items`
+To add a room: add it to that level's `rooms`, wire exits both ways, update
+the map comment at the top of the file, and add any new items to `items`.
 
-To add a new command:
-1. Add a `case` to the `switch` in `handleCommand()`
-2. Write a `cmd[Name]()` function
+To add a level: create `levels/levelN.js` with `addLevel`, add its
+`<script>` tag to `index.html` before `startGame()`, and add it to `LEVELS.md`.
 
-Keep content in `GAME` and the engine in `joseph.js`. Keep language simple. Test on Chrome.
+Keep language simple. Test on Chrome.
