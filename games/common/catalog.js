@@ -46,6 +46,10 @@ window.GAME_CATALOG = [
     "blurb": "Light one star in each color of a triangle tree. Numbers count the stars in each line."
   },
   {
+    "id": "tri-doku", "title": "Tri-doku", "emoji": "🔺", "hunt": true, "reveal": "overlay",
+    "blurb": "Sudoku on triangles: 1 to 4 in every block, and no repeats three in a row along a line."
+  },
+  {
     "id": "joseph-adventure", "title": "Joseph in Egypt", "emoji": "🐪", "hunt": false, "reveal": null,
     "blurb": "A text adventure through the story of Joseph. Type your way out of the pit."
   }

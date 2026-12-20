@@ -26,6 +26,7 @@ It runs on Chromebooks, phones and any web host.
 | ⚡ | **Typing Zap**: zap falling words, with Science and Bible word levels | Typing |
 | 🦊 | **Animal Grid**: one animal per row, column and color region, with no two touching | Logic |
 | 🌟 | **Star Lights**: one star per color region on a triangle tree; edge numbers count the stars in each line | Logic |
+| 🔺 | **Tri-doku**: Sudoku on a triangle; 1–4 in every block, no repeats three in a row along any line | Logic and number sense |
 | 🐪 | **Joseph in Egypt**: a text adventure through Genesis 37–50 | Reading and precise typing |
 
 Open `games/index.html` in a browser to play them all. Joseph in Egypt is free play only; the
