@@ -42,6 +42,10 @@ window.GAME_CATALOG = [
     "blurb": "One animal in every row, column and color, and no two can touch."
   },
   {
+    "id": "star-lights", "title": "Star Lights", "emoji": "🌟", "hunt": true, "reveal": "overlay",
+    "blurb": "Light one star in each color of a triangle tree. Numbers count the stars in each line."
+  },
+  {
     "id": "joseph-adventure", "title": "Joseph in Egypt", "emoji": "🐪", "hunt": false, "reveal": null,
     "blurb": "A text adventure through the story of Joseph. Type your way out of the pit."
   }

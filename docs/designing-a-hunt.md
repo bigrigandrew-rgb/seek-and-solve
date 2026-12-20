@@ -72,6 +72,7 @@ Tips:
 | `cat-mouse` | First taste of programming | 3–5 min | `size` (16) |
 | `typing-zap` | Typing practice | 1–2 min | `seconds` (60) |
 | `animal-grid` | Logic puzzle; the hardest one | 5–15 min | `size` (8 in a hunt; 6 is gentler) |
+| `star-lights` | Logic puzzle on a triangle "tree" | 5–15 min | `level`: `starter`, `easy` (hunt default), `medium`, `hard`, `expert` |
 | `image-diff` | Using a photo editor | 5–10 min | `photo`, `caption`, `strength` (10) |
 | `hidden-image` | Using a photo editor | 3–5 min | none |
 
