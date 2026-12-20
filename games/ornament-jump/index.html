@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f1e6">
+<title>Ornament Jump</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="brand-icon" aria-hidden="true">🎄</span>
+    <h1>Ornament Jump</h1>
+  </header>
+  <div class="layout">
+    <section class="card play" aria-label="Play Ornament Jump">
+      <div class="toolbar">
+        <label for="level" class="sr-only">Level</label>
+        <select id="level"></select>
+        <button id="new-board" class="primary">New puzzle</button>
+        <span id="progress" class="progress"></span>
+      </div>
+      <div class="board-wrap">
+        <svg id="board" role="grid" aria-label="Tree board" aria-describedby="rules"></svg>
+      </div>
+      <div class="actions">
+        <button id="undo" disabled>Undo</button>
+        <button id="restart" disabled>Start over</button>
+        <button id="hint" class="hint">💡 Hint</button>
+      </div>
+      <p id="status" class="status" role="status">Tap an ornament to pick it up.</p>
+    </section>
+    <aside class="card guide">
+      <h2>How to play</h2>
+      <ul id="rules">
+        <li>Tap an ornament, then tap a glowing ring to <strong>hop over a neighbor</strong>.
+          The ornament you hop over comes off the tree.</li>
+        <li>You can only hop over an ornament that <strong>shares a side</strong> with yours, onto an
+          empty triangle on its <strong>far side</strong>.</li>
+        <li>Clear the tree until <strong>one ornament is left, on the star at the top</strong>.</li>
+        <li>Stuck? <strong>Hint</strong> shows a jump that can still win, or tells you to undo.</li>
+      </ul>
+      <p class="keys">Arrow keys move. Enter or Space picks up an ornament or drops it on a ring.</p>
+    </aside>
+  </div>
+</main>
+<script src="../common/game.js"></script>
+<script src="puzzle.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

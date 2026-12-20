@@ -50,6 +50,10 @@ window.GAME_CATALOG = [
     "blurb": "Sudoku on triangles: 1 to 4 in every block, and no repeats three in a row along a line."
   },
   {
+    "id": "ornament-jump", "title": "Ornament Jump", "emoji": "🎄", "hunt": true, "reveal": "overlay",
+    "blurb": "Hop ornaments over each other until the last one lands on top as the star."
+  },
+  {
     "id": "joseph-adventure", "title": "Joseph in Egypt", "emoji": "🐪", "hunt": false, "reveal": null,
     "blurb": "A text adventure through the story of Joseph. Type your way out of the pit."
   }
