@@ -8,13 +8,16 @@ const LEVELS = {
   hard: { label: "Hard · 100 triangles", k: 10, stars: 14, keep: 0, depth: 1 },
   expert: { label: "Expert · 144 triangles", k: 12, stars: 18, keep: 0, depth: 1 }
 };
+// Light holiday colors, so stars, dots and crosses stay easy to read on them.
 const regionColors = [
-  ["Mint", "#a9dbab"], ["Apricot", "#ffb687"], ["Sky", "#a7cef7"], ["Butter", "#f8df72"],
-  ["Lilac", "#d7b8ed"], ["Rose", "#f5a8bb"], ["Aqua", "#8bdacb"], ["Sand", "#e2c7a8"],
-  ["Leaf", "#c2da79"], ["Periwinkle", "#b9b9f2"], ["Terracotta", "#d99784"], ["Slate", "#b8c9ce"],
-  ["Ice", "#d5eef5"], ["Plum", "#c69bc9"], ["Honey", "#f2c46b"], ["Moss", "#9cc59a"],
-  ["Blush", "#f7d3cb"], ["Steel", "#9fb3d9"]
+  ["Holly", "#9fd3a0"], ["Cranberry", "#f4a3a8"], ["Gold", "#f6d56b"], ["Frost", "#bcdff5"],
+  ["Sugarplum", "#d2b3ec"], ["Ginger", "#f2b885"], ["Wintergreen", "#8fd6c8"], ["Cocoa", "#dcc0a3"],
+  ["Mistletoe", "#c7de85"], ["Candy cane", "#f8c3d2"], ["Poinsettia", "#ec9184"], ["Silver", "#c9d2db"],
+  ["Snow", "#e6f3f7"], ["Plum", "#c79dcc"], ["Honey", "#f0c56e"], ["Pine", "#9cc6a4"],
+  ["Peppermint", "#f9d9d4"], ["Blue spruce", "#a6bde2"]
 ];
+// A four-pointed star shaped like a cross: the bottom arm is the longest. Unit size.
+const CROSS_STAR = "M0,-.75 L.12,-.12 L.55,0 L.12,.12 L0,1.15 L-.12,.12 L-.55,0 L-.12,-.12 Z";
 const H = Math.sqrt(3) / 2;
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -136,7 +139,13 @@ function buildBoard() {
   const k = board.k;
   const colors = pickColors();
   svg.replaceChildren();
-  svg.setAttribute("viewBox", `${fmt(-k / 2 - 1.05)} -0.75 ${fmt(k + 2.1)} ${fmt(k * H + 1.6)}`);
+  // Room above the tree for the Christmas star.
+  svg.setAttribute("viewBox", `${fmt(-k / 2 - 1.05)} -0.95 ${fmt(k + 2.1)} ${fmt(k * H + 1.8)}`);
+  const defs = el("defs", {}, svg);
+  const glow = el("radialGradient", { id: "star-glow" }, defs);
+  el("stop", { offset: "0%", "stop-color": "#fff8c8", "stop-opacity": ".95" }, glow);
+  el("stop", { offset: "45%", "stop-color": "#ffe27a", "stop-opacity": ".35" }, glow);
+  el("stop", { offset: "100%", "stop-color": "#ffe27a", "stop-opacity": "0" }, glow);
   tiles = [];
   const tileLayer = el("g", { role: "row" }, svg);
   board.cells.forEach((cell, index) => {
@@ -166,18 +175,25 @@ function buildBoard() {
   el("polygon", { class: "outline", points: `0,0 ${fmt(-k / 2)},${fmt(k * H)} ${fmt(k / 2)},${fmt(k * H)}`, "aria-hidden": "true" }, svg);
   lane = el("path", { class: "lane", "aria-hidden": "true" }, svg);
 
+  // The Christmas star on top: dim while playing, bright and twinkling on a win.
+  const topper = el("g", { class: "topper", transform: "translate(0 -0.42) scale(0.42)", "aria-hidden": "true" }, svg);
+  el("circle", { class: "glow", r: 1.2, fill: "url(#star-glow)" }, topper);
+  el("path", { class: "cross-star", d: CROSS_STAR }, topper);
+
   clueEls = [];
   const clueLayer = el("g", { role: "row", "aria-label": "Line clues" }, svg);
   puzzle.clues.forEach((value, band) => {
     if (value === null) { clueEls.push(null); return; }
     const { x, y, dir: [dx, dy] } = clueSpot(band);
     const g = el("g", { class: "clue", role: "button", tabindex: 0, "data-band": band }, clueLayer);
-    // A little arrowhead pointing into the band.
+    // A little arrowhead pointing into the band, and a ball with a cap like an ornament.
     const tip = [x + dx * 0.08, y + dy * 0.08];
     const base = [x + dx * 0.26, y + dy * 0.26];
     const side = [-dy * 0.09, dx * 0.09];
     el("polygon", { class: "pointer", points: [tip, [base[0] + side[0], base[1] + side[1]], [base[0] - side[0], base[1] - side[1]]].map(p => p.map(fmt).join(",")).join(" ") }, g);
+    el("rect", { class: "cap", x: fmt(x + dx * 0.5 - 0.06), y: fmt(y + dy * 0.5 - 0.32), width: 0.12, height: 0.09, rx: 0.02 }, g);
     el("circle", { cx: fmt(x + dx * 0.5), cy: fmt(y + dy * 0.5), r: 0.25 }, g);
+    el("circle", { class: "shine", cx: fmt(x + dx * 0.5 - 0.165), cy: fmt(y + dy * 0.5 - 0.12), r: 0.032 }, g);
     const text = el("text", { x: fmt(x + dx * 0.5), y: fmt(y + dy * 0.5 + 0.01) }, g);
     text.textContent = value;
     const kind = band < k ? "row" : band < 2 * k ? "line slanting up to the right" : "line slanting down to the right";
