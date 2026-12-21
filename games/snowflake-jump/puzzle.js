@@ -1,13 +1,13 @@
-// Ornament Jump puzzle logic: the triangle board, jumps, a generator and a solver.
+// Snowflake Jump puzzle logic: the triangle board, jumps, a generator and a solver.
 // No DOM here, so tools can load it in Node to test the generator.
 //
 // A board of side k has k rows. Row r holds 2r + 1 small triangles, numbered
 // left to right with j = 0..2r: even j point up, odd j point down.
 // Cell index = r*r + j.
 //
-// A jump: an ornament on triangle `from` hops over an ornament on a triangle
+// A jump: a snowflake on triangle `from` hops over a snowflake on a triangle
 // `over` that shares an edge with it, onto an empty triangle `to` that shares
-// another edge of `over`. The ornament on `over` is taken off. The ornament
+// another edge of `over`. The snowflake on `over` is taken off. The snowflake
 // lands on a triangle pointing the same way it started.
 (function (root) {
   "use strict";
@@ -55,7 +55,7 @@
     return board.jumps.filter(m => filled[m.from] && filled[m.over] && !filled[m.to]);
   }
 
-  // Can this position be cleared down to one ornament on `target`?
+  // Can this position be cleared down to one snowflake on `target`?
   // Returns a list of jumps that does it, or null.
   function solve(board, filled, target, budget = 200000) {
     const seen = new Set();
@@ -102,9 +102,9 @@
     return wins / games;
   }
 
-  // Build a puzzle backwards: one ornament on the target, then `count - 1`
-  // jumps played in reverse (an ornament on `to` hops back to `from` and puts
-  // an ornament back on `over`). The result can always be solved.
+  // Build a puzzle backwards: one snowflake on the target, then `count - 1`
+  // jumps played in reverse (a snowflake on `to` hops back to `from` and puts
+  // a snowflake back on `over`). The result can always be solved.
   // pick: "easy" keeps the candidate random play wins most often, "hard" the least.
   function makePuzzle(k, count, { pick = "easy", candidates = 8, target = 0 } = {}) {
     const board = makeBoard(k);
@@ -120,18 +120,18 @@
         const m = options[Math.floor(Math.random() * options.length)];
         filled[m.to] = 0; filled[m.over] = 1; filled[m.from] = 1;
       }
-      // An ornament already on the target at the start makes the goal look done.
+      // A snowflake already on the target at the start makes the goal look done.
       if (!ok || filled[target]) continue;
       found++;
       const rate = randomWinRate(board, filled, target, 200);
       if (!best || (pick === "easy" ? rate > best.rate : rate < best.rate)) best = { k, filled, target, rate };
     }
-    if (!best) throw new Error(`Could not make a puzzle with ${count} ornaments`);
+    if (!best) throw new Error(`Could not make a puzzle with ${count} snowflakes`);
     return best;
   }
 
   // The classic start: every triangle full but one. Picks an empty triangle
-  // from which the last ornament can still reach the target.
+  // from which the last snowflake can still reach the target.
   function makeFullPuzzle(k, target = 0) {
     const board = makeBoard(k);
     for (const hole of shuffle(board.cells.map((_, i) => i))) {

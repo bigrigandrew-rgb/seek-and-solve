@@ -74,7 +74,7 @@ Tips:
 | `animal-grid` | Logic puzzle; the hardest one | 5–15 min | `size` (8 in a hunt; 6 is gentler) |
 | `star-lights` | Logic puzzle on a triangle "tree" | 5–15 min | `level`: `starter`, `easy` (hunt default), `medium`, `hard`, `expert` |
 | `tri-doku` | Sudoku-style number logic on triangles | 5–15 min | `level`: `starter`, `easy` (hunt default), `medium`, `hard`, `expert` |
-| `ornament-jump` | Planning ahead, peg-solitaire style; has a Hint button | 3–10 min | `level`: `starter`, `easy`, `medium` (hunt default), `hard`, `expert`, `full` |
+| `snowflake-jump` | Planning ahead, peg-solitaire style; has a Hint button | 3–10 min | `level`: `starter`, `easy`, `medium` (hunt default), `hard`, `expert`, `full` |
 | `image-diff` | Using a photo editor | 5–10 min | `photo`, `caption`, `strength` (10) |
 | `hidden-image` | Using a photo editor | 3–5 min | none |
 

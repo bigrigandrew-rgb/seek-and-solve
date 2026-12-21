@@ -50,8 +50,8 @@ window.GAME_CATALOG = [
     "blurb": "Sudoku on triangles: 1 to 4 in every block, and no repeats three in a row along a line."
   },
   {
-    "id": "ornament-jump", "title": "Ornament Jump", "emoji": "🎄", "hunt": true, "reveal": "overlay",
-    "blurb": "Hop ornaments over each other until the last one lands on top as the star."
+    "id": "snowflake-jump", "title": "Snowflake Jump", "emoji": "❄️", "hunt": true, "reveal": "overlay",
+    "blurb": "Clear the snow off the tree: hop snowflakes until the last one lands on top and becomes the star."
   },
   {
     "id": "joseph-adventure", "title": "Joseph in Egypt", "emoji": "🐪", "hunt": false, "reveal": null,

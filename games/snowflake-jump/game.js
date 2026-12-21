@@ -1,17 +1,24 @@
 "use strict";
-// Ornament Jump: the page. Puzzle logic lives in puzzle.js (window.JumpPuzzle).
+// Snowflake Jump: the page. Puzzle logic lives in puzzle.js (window.JumpPuzzle).
 
 const LEVELS = {
-  starter: { label: "Starter · 4 ornaments", k: 5, count: 4, pick: "easy" },
-  easy: { label: "Easy · 6 ornaments", k: 5, count: 6, pick: "easy" },
-  medium: { label: "Medium · 8 ornaments", k: 6, count: 8, pick: "easy" },
-  hard: { label: "Hard · 10 ornaments", k: 6, count: 10, pick: "hard" },
-  expert: { label: "Expert · 12 ornaments", k: 7, count: 12, pick: "hard" },
-  full: { label: "Full tree · 15 ornaments", k: 4, full: true }
+  starter: { label: "Starter · 4 snowflakes", k: 5, count: 4, pick: "easy" },
+  easy: { label: "Easy · 6 snowflakes", k: 5, count: 6, pick: "easy" },
+  medium: { label: "Medium · 8 snowflakes", k: 6, count: 8, pick: "easy" },
+  hard: { label: "Hard · 10 snowflakes", k: 6, count: 10, pick: "hard" },
+  expert: { label: "Expert · 12 snowflakes", k: 7, count: 12, pick: "hard" },
+  full: { label: "Full tree · 15 snowflakes", k: 4, full: true }
 };
+// Ornament colors: the tree is decorated with these when the snow is cleared.
 const COLORS = ["#d23b3b", "#e5a91a", "#2f6fd0", "#b04fc4", "#c9ccd4", "#e46a2c"];
 const H = Math.sqrt(3) / 2;
 const SVG = "http://www.w3.org/2000/svg";
+// A four-pointed star shaped like a cross: the bottom arm is the longest. Unit size.
+const CROSS_STAR = "M0,-.75 L.12,-.12 L.55,0 L.12,.12 L0,1.15 L-.12,.12 L-.55,0 L-.12,-.12 Z";
+// The star is small and dim in the target triangle while playing, and rises
+// to the tip of the tree, big and bright, after a win.
+const STAR_SCALE = { play: 0.22, won: 0.6 };
+const STAR_WON_Y = -0.3;
 
 const svg = document.querySelector("#board");
 const levelSelect = document.querySelector("#level");
@@ -21,11 +28,11 @@ const undoButton = document.querySelector("#undo");
 const restartButton = document.querySelector("#restart");
 const hintButton = document.querySelector("#hint");
 
-let storageKey = "ornament-jump-v1";
+let storageKey = "snowflake-jump-v1";
 let level, board, puzzle, history, filled, pieces, tiles, centers, focusCell = 0;
 let selected = null;
 let hint = null;
-let ringLayer, pieceLayer;
+let ringLayer, pieceLayer, decorLayer, star;
 
 for (const [id, { label }] of Object.entries(LEVELS)) levelSelect.append(new Option(label, id));
 
@@ -81,7 +88,8 @@ function message(text, kind = "") {
 function buildBoard() {
   const k = board.k;
   svg.replaceChildren();
-  svg.setAttribute("viewBox", `${fmt(-k / 2 - 0.15)} -0.15 ${fmt(k + 0.3)} ${fmt(k * H + 0.85)}`);
+  // Room above the tree for the star to rise into.
+  svg.setAttribute("viewBox", `${fmt(-k / 2 - 0.15)} -0.95 ${fmt(k + 0.3)} ${fmt(k * H + 1.65)}`);
   const defs = el("defs", {}, svg);
   COLORS.forEach((color, i) => {
     const grad = el("radialGradient", { id: `ball-${i}`, cx: "35%", cy: "35%", r: "70%" }, defs);
@@ -89,6 +97,10 @@ function buildBoard() {
     el("stop", { offset: "35%", "stop-color": color }, grad);
     el("stop", { offset: "100%", "stop-color": color, "stop-opacity": ".85" }, grad);
   });
+  const glow = el("radialGradient", { id: "star-glow" }, defs);
+  el("stop", { offset: "0%", "stop-color": "#fff8c8", "stop-opacity": ".95" }, glow);
+  el("stop", { offset: "45%", "stop-color": "#ffe27a", "stop-opacity": ".35" }, glow);
+  el("stop", { offset: "100%", "stop-color": "#ffe27a", "stop-opacity": "0" }, glow);
   el("rect", { class: "trunk", x: -0.45, y: fmt(k * H - 0.02), width: 0.9, height: 0.62, rx: 0.06, "aria-hidden": "true" }, svg);
   tiles = [];
   centers = [];
@@ -102,36 +114,87 @@ function buildBoard() {
       class: `tile${cell.up ? "" : " down"}`, role: "gridcell", tabindex: index === focusCell ? 0 : -1, "data-cell": index
     }, layer);
     el("polygon", { points: pts.map(p => p.map(fmt).join(",")).join(" ") }, g);
-    if (index === puzzle.target) {
-      const mark = el("text", { class: "target-mark", x: fmt(cx), y: fmt(cy + 0.03), "aria-hidden": "true" }, g);
-      mark.textContent = "★";
-    }
     tiles.push({ g, label: `Row ${cell.r + 1}, triangle ${cell.j + 1}${index === puzzle.target ? ", the star spot" : ""}` });
   });
   el("polygon", { class: "outline", points: `0,0 ${fmt(-k / 2)},${fmt(k * H)} ${fmt(k / 2)},${fmt(k * H)}`, "aria-hidden": "true" }, svg);
+  decorLayer = el("g", { "aria-hidden": "true" }, svg);
+  buildStar();
   ringLayer = el("g", { "aria-hidden": "true" }, svg);
   pieceLayer = el("g", { "aria-hidden": "true" }, svg);
 }
 
+function buildStar() {
+  star = el("g", { class: "topper", "aria-hidden": "true" }, svg);
+  el("circle", { class: "glow", r: 1.1, fill: "url(#star-glow)" }, star);
+  const shape = el("g", { class: "shape" }, star);
+  el("path", { class: "cross-star", d: CROSS_STAR }, shape);
+  // Little sparkles that wink around the star after a win.
+  [[0.85, -0.55], [-0.9, -0.15], [0.7, 0.75], [-0.6, 0.9]].forEach(([x, y], i) => {
+    const glint = el("g", { class: "glint", transform: `translate(${x} ${y})` }, star);
+    el("path", { d: "M0,-.22 L.04,-.04 L.22,0 L.04,.04 L0,.22 L-.04,.04 L-.22,0 L-.04,-.04 Z",
+      style: `animation-delay: ${(i * 0.45).toFixed(2)}s` }, glint);
+  });
+  placeStar(false);
+}
+
+function placeStar(won) {
+  const [x, y] = won ? [0, STAR_WON_Y] : [centers[puzzle.target][0], centers[puzzle.target][1] - 0.02];
+  star.style.transform = `translate(${fmt(x)}px, ${fmt(y)}px) scale(${won ? STAR_SCALE.won : STAR_SCALE.play})`;
+}
+
+// The reward: fill the tree with ornaments, from the star down.
+function decorate() {
+  if (decorLayer.childElementCount) return;
+  board.cells.forEach((cell, index) => {
+    if (index === puzzle.target) return;
+    const [x, y] = centers[index];
+    const g = el("g", { transform: `translate(${fmt(x)} ${fmt(y + (cell.up ? 0.03 : -0.02))})` }, decorLayer);
+    const body = el("g", { class: "decor", style: `animation-delay: ${(0.7 + cell.r * 0.16 + Math.random() * 0.2).toFixed(2)}s` }, g);
+    el("rect", { class: "cap", x: -0.04, y: -0.18, width: 0.08, height: 0.06, rx: 0.012 }, body);
+    el("circle", { class: "ball", r: 0.13, fill: `url(#ball-${Math.floor(Math.random() * COLORS.length)})` }, body);
+    el("circle", { class: "shine", cx: -0.045, cy: -0.045, r: 0.028 }, body);
+  });
+}
+
 function placeAt(piece, cell) {
   const [x, y] = centers[cell];
-  // Ornaments hang slightly below a triangle's center, so they sit inside it.
-  piece.el.style.transform = `translate(${fmt(x)}px, ${fmt(y + (board.cells[cell].up ? 0.03 : -0.02))}px)`;
+  piece.el.style.transform = `translate(${fmt(x)}px, ${fmt(y)}px)`;
+}
+
+// Six arms with a pair of side branches each; `variant` changes where the
+// branches sit, so the snowflakes are not all alike.
+function snowflakePath(variant) {
+  const [at, len, tip] = [[0.09, 0.06, false], [0.11, 0.05, true], [0.07, 0.07, true]][variant % 3];
+  const arm = 0.17;
+  let d = "";
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3 - Math.PI / 2;
+    const ux = Math.cos(a), uy = Math.sin(a);
+    d += `M0,0 L${fmt(ux * arm)},${fmt(uy * arm)} `;
+    const branches = tip ? [[at, len], [0.145, 0.03]] : [[at, len]];
+    for (const [t, l] of branches) {
+      const bx = ux * t, by = uy * t;
+      for (const side of [-1, 1]) {
+        const b = a + side * 0.85;
+        d += `M${fmt(bx)},${fmt(by)} L${fmt(bx + Math.cos(b) * l)},${fmt(by + Math.sin(b) * l)} `;
+      }
+    }
+  }
+  return d.trim();
 }
 
 function makePieceEl(piece) {
-  const g = el("g", { class: "ornament" }, pieceLayer);
+  const g = el("g", { class: "flake" }, pieceLayer);
   const body = el("g", { class: "body" }, g);
-  el("rect", { class: "cap", x: -0.05, y: -0.23, width: 0.1, height: 0.07, rx: 0.015 }, body);
-  el("circle", { class: "ball", r: 0.17, fill: `url(#ball-${piece.id % COLORS.length})` }, body);
-  el("circle", { class: "shine", cx: -0.06, cy: -0.06, r: 0.035 }, body);
-  const star = el("text", { class: "star" }, body);
-  star.textContent = "★";
+  const d = snowflakePath(piece.id);
+  el("path", { class: "edge", d }, body);
+  el("path", { class: "line", d }, body);
+  el("circle", { class: "hub", r: 0.028 }, body);
   piece.el = g;
   placeAt(piece, piece.cell);
 }
 
-// Rebuild the ornaments by replaying the jumps from the start (no animation).
+// Rebuild the snowflakes by replaying the jumps from the start (no animation).
 function rebuildPieces() {
   pieceLayer.replaceChildren();
   filled = [...puzzle.filled];
@@ -159,34 +222,37 @@ function render(note = null) {
   for (const m of landing) {
     const [x, y] = centers[m.to];
     el("circle", { class: `ring${hint && hint.to === m.to && hint.from === selected ? " hint-to" : ""}`,
-      cx: fmt(x), cy: fmt(y + (board.cells[m.to].up ? 0.03 : -0.02)), r: 0.19 }, ringLayer);
+      cx: fmt(x), cy: fmt(y), r: 0.21 }, ringLayer);
   }
   for (const piece of pieces) piece.el.classList.toggle("lifted", piece.cell === selected);
   tiles.forEach((tile, cell) => {
     tile.g.classList.toggle("hint-from", Boolean(hint) && hint.from === cell);
-    const what = cell === selected ? "picked-up ornament"
+    const what = cell === selected ? "picked-up snowflake"
       : landing.some(m => m.to === cell) ? "empty, you can land here"
-      : filled[cell] ? "ornament" : "empty";
+      : filled[cell] ? "snowflake" : "empty";
     tile.g.setAttribute("aria-label", `${tile.label}, ${what}`);
   });
   svg.classList.toggle("won", won);
-  progress.textContent = `${left} ${left === 1 ? "ornament" : "ornaments"} left`;
+  placeStar(won);
+  if (won) decorate();
+  else decorLayer.replaceChildren();
+  progress.textContent = won ? "Snow cleared!" : `${left} ${left === 1 ? "snowflake" : "snowflakes"} left`;
   undoButton.disabled = history.length === 0;
   restartButton.disabled = history.length === 0;
   hintButton.disabled = won;
   if (won) {
-    message("The last ornament became the star on top. Merry Christmas! 🎄", "win");
+    message("The snow is gone and the last snowflake became the Christmas star. Merry Christmas! 🎄", "win");
     Hunt.win();
   } else if (note) {
     message(...note);
   } else if (!anyMove) {
     message(left === 1
-      ? "One ornament left, but it isn’t on the star. Undo or start over."
+      ? "One snowflake left, but it isn’t on the star. Undo or start over."
       : "No jumps left. Undo or start over.", "error");
   } else if (selected !== null) {
-    message(landing.length ? "Tap a glowing ring to jump there." : "This ornament has no jump right now. Pick another.");
+    message(landing.length ? "Tap a glowing ring to jump there." : "This snowflake has no jump right now. Pick another.");
   } else {
-    message("Tap an ornament to pick it up.");
+    message("Tap a snowflake to pick it up.");
   }
 }
 
@@ -238,7 +304,7 @@ function start(nextLevel, saved = null) {
 }
 
 function newPuzzle(nextLevel) {
-  message("Decorating a tree…");
+  message("Snow is falling on the tree…");
   setTimeout(() => start(nextLevel), 20);
 }
 

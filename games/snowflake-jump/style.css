@@ -53,8 +53,6 @@ button:disabled, select:disabled { cursor: default; opacity: .55; }
 @media (hover: hover) { .tile:hover polygon { fill: #5fa36f; } }
 .tile:focus-visible polygon { stroke: #fff3b0; stroke-width: .08; }
 .tile.hint-from polygon { fill: #8cc78f; }
-.target-mark { font: 700 .5px system-ui, sans-serif; fill: none; stroke: #ffe58a; stroke-width: .03;
-  text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .outline { fill: none; stroke: #234f33; stroke-width: .1; stroke-linejoin: round; }
 .trunk { fill: #7a5232; }
 
@@ -63,21 +61,45 @@ button:disabled, select:disabled { cursor: default; opacity: .55; }
 .ring.hint-to { stroke: #fff; stroke-width: .08; }
 @keyframes pulse { 50% { stroke-opacity: .35; } }
 
-.ornament { pointer-events: none; transition: transform .3s ease; }
-.ornament .ball { stroke: #0003; stroke-width: .015; }
-.ornament .cap { fill: #c9b26b; }
-.ornament .shine { fill: #fff; opacity: .55; }
-.ornament.lifted .body { transform: scale(1.18); filter: drop-shadow(0 0 .06px #fff8c4); }
-.ornament .body { transition: transform .15s; transform-box: fill-box; transform-origin: center; }
-.ornament.gone { opacity: 0; transition: opacity .3s; }
-.ornament .star { display: none; font: 700 .62px system-ui, sans-serif; fill: #ffd23f; stroke: #8a5b00;
-  stroke-width: .03; paint-order: stroke; text-anchor: middle; dominant-baseline: central; }
-#board.won .ornament .star { display: inline; animation: twinkle 1.6s ease-in-out infinite; }
-#board.won .ornament .ball, #board.won .ornament .cap, #board.won .ornament .shine { display: none; }
-@keyframes twinkle { 50% { fill: #fff6c2; } }
+/* Snowflakes */
+.flake { pointer-events: none; transition: transform .3s ease; }
+.flake .body { transition: transform .15s, opacity .3s; transform-box: fill-box; transform-origin: center; }
+.flake .edge { fill: none; stroke: #4d7fa8; stroke-width: .055; stroke-linecap: round; }
+.flake .line { fill: none; stroke: #fff; stroke-width: .026; stroke-linecap: round; }
+.flake .hub { fill: #fff; stroke: #4d7fa8; stroke-width: .02; }
+.flake.lifted .body { transform: scale(1.2) rotate(30deg); filter: drop-shadow(0 0 .05px #e6f4ff); }
+.flake.gone .body { opacity: 0; transform: scale(.3); transition: transform .3s, opacity .3s; }
+/* On a win the last snowflake melts away as the star rises out of it. */
+#board.won .flake .body { opacity: 0; transform: scale(.2); transition: transform .9s, opacity .9s; }
+
+/* The Christmas star */
+.topper { pointer-events: none; transition: transform 1.3s cubic-bezier(.3, .1, .2, 1.15); }
+.topper .glow { opacity: 0; transition: opacity 1s; }
+.topper .cross-star { fill: #efe2a6; stroke: #9c8a4a; stroke-width: .09; stroke-linejoin: round;
+  opacity: .5; transition: fill 1s, opacity 1s, stroke 1s; }
+.topper .glint { opacity: 0; }
+.topper .glint path { fill: #fffbe0; transform-box: fill-box; transform-origin: center; }
+#board.won .topper .glow { opacity: 1; animation: glow 2.4s ease-in-out 1.3s infinite; }
+#board.won .topper .cross-star { fill: #ffd23f; stroke: #b47c00; stroke-width: .05; opacity: 1;
+  filter: drop-shadow(0 0 .08px #fff3a8); }
+#board.won .topper .shape { animation: twinkle 1.8s ease-in-out 1.3s infinite; }
+#board.won .topper .glint { opacity: 1; transition: opacity .5s 1.2s; }
+#board.won .topper .glint path { animation: wink 1.8s ease-in-out infinite; }
+@keyframes twinkle { 50% { transform: scale(1.07); filter: brightness(1.18); } }
+@keyframes glow { 50% { opacity: .6; } }
+@keyframes wink { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+
+/* The reward: ornaments fill the tree */
+.decor { animation: hang .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.decor .ball { stroke: #0003; stroke-width: .015; }
+.decor .cap { fill: #c9b26b; }
+.decor .shine { fill: #fff; opacity: .55; }
+@keyframes hang { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .ornament, .ornament .body { transition: none; }
-  .ring, #board.won .ornament .star { animation: none; }
+  .flake, .flake .body, .topper, #board.won .flake .body { transition: none; }
+  .ring, #board.won .topper .shape, #board.won .topper .glow, #board.won .topper .glint path, .decor { animation: none; }
+  #board.won .topper .glint { display: none; }
 }
 
 .status { color: var(--muted); font-size: .875rem; margin: 10px 0 0; min-height: 1.5em; }
