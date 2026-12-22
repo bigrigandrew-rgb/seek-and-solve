@@ -36,6 +36,16 @@ It should run from any static host and on a school Chromebook.
 - In free play, `game.js` adds a small "◀ All games" button in the top-right corner. Don't put
   anything important there.
 
+### Optional: the full-screen frame
+
+For board games, `games/snowflake-jump/index.html` is the template. Link `../common/frame.css` and
+`../common/frame.js`, then fill in the regions: a slim title bar (home link with `data-home`, title,
+level picker, a `data-help` button), the `.board-wrap` with your `<svg>` or canvas (it gets all the
+remaining space), `.info` (progress pill and status message) and `.tools` (buttons). The How-to-play
+text lives in the `.drawer`. Controls sit under the board in portrait and on the sides in landscape.
+Retheme with the `--bar`, `--accent` and `--frame-bg` variables. A page with a `data-home` link
+doesn't get the floating "All games" chip, and the link hides itself inside a hunt.
+
 ## 3. Add it to the catalog
 
 Add an entry to `games/common/catalog.js`:

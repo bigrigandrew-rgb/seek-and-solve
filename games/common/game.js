@@ -15,6 +15,7 @@
 
   // In free play, add a small button back to the game menu.
   function addHomeChip() {
+    if (document.querySelector("[data-home]")) return;   // the page's own title bar has one
     const style = document.createElement("style");
     style.textContent = `.home-chip {
       position: fixed; top: 8px; right: 8px; z-index: 1000; padding: 4px 11px; border-radius: 999px;

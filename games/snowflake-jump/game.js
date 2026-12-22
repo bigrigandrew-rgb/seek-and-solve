@@ -17,8 +17,8 @@ const SVG = "http://www.w3.org/2000/svg";
 const CROSS_STAR = "M0,-.75 L.12,-.12 L.55,0 L.12,.12 L0,1.15 L-.12,.12 L-.55,0 L-.12,-.12 Z";
 // The star is small and dim in the target triangle while playing, and rises
 // to the tip of the tree, big and bright, after a win.
-const STAR_SCALE = { play: 0.22, won: 0.6 };
-const STAR_WON_Y = -0.3;
+const STAR_SCALE = { play: 0.22, won: 0.54 };
+const STAR_WON_Y = -0.15;
 
 const svg = document.querySelector("#board");
 const levelSelect = document.querySelector("#level");
@@ -88,8 +88,9 @@ function message(text, kind = "") {
 function buildBoard() {
   const k = board.k;
   svg.replaceChildren();
-  // Room above the tree for the star to rise into.
-  svg.setAttribute("viewBox", `${fmt(-k / 2 - 0.15)} -0.95 ${fmt(k + 0.3)} ${fmt(k * H + 1.65)}`);
+  // Almost no room above the tree: the winning star rises past the top edge of the
+  // board and overlaps the title bar (the svg is overflow: visible).
+  svg.setAttribute("viewBox", `${fmt(-k / 2 - 0.15)} -0.25 ${fmt(k + 0.3)} ${fmt(k * H + 0.95)}`);
   const defs = el("defs", {}, svg);
   COLORS.forEach((color, i) => {
     const grad = el("radialGradient", { id: `ball-${i}`, cx: "35%", cy: "35%", r: "70%" }, defs);

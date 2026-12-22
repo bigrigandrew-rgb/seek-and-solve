@@ -1,0 +1,107 @@
+/* Shared full-screen game frame: a slim title bar, a board that takes all the
+   remaining space, and controls docked at the edges (below the board in portrait,
+   on the sides in landscape). The How-to-play text slides in from a drawer.
+
+   Markup (see snowflake-jump/index.html):
+     .app > header.bar, main.stage > (.board-wrap, .tools, .info), aside.drawer + .scrim
+   Per-game theme: override --bar, --bar-ink, --accent, --frame-bg, --card, --ink, --muted, --line. */
+:root {
+  --bar: #1f5a3c; --bar-ink: #fff8dc; --accent: #e0a412;
+  --frame-bg: #f3f1e6; --card: #fffdf5; --ink: #1f3a2e; --muted: #4e6257; --line: #d9ded0;
+  --bar-h: 44px;
+  color-scheme: light;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; color: var(--ink); overflow: hidden; overscroll-behavior: none; }
+.app {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--bar-h) minmax(0, 1fr); height: 100vh; height: 100dvh;
+  background: radial-gradient(ellipse at 50% 30%, #fffdf0, transparent 70%), var(--frame-bg);
+}
+
+/* Title bar */
+.bar {
+  display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--bar); color: var(--bar-ink);
+  box-shadow: 0 2px 8px #0003; z-index: 2;
+}
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; font: 600 1.15rem/1 Georgia, serif; letter-spacing: -.02em; white-space: nowrap; }
+.brand .icon { font-size: 1.3rem; }
+.brand span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.spacer { flex: 1; }
+.bar a, .bar button, .bar select {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 4px 11px;
+  font: 650 .875rem/1 system-ui, sans-serif; color: var(--bar-ink); text-decoration: none; cursor: pointer;
+  background: #ffffff1c; border: 1px solid #ffffff33; border-radius: 9px;
+}
+.bar select { min-width: 0; max-width: 48vw; text-overflow: ellipsis; }
+.bar select option { color: #222; }
+.bar a:hover, .bar button:hover, .bar select:hover { background: #ffffff33; }
+.bar .round { width: 34px; padding: 0; border-radius: 50%; font-size: 1.05rem; }
+html.embedded [data-home] { display: none; }
+
+/* Stage: the board gets everything the controls do not */
+.stage {
+  display: grid; min-height: 0; gap: 4px; padding: 4px 8px calc(6px + env(safe-area-inset-bottom));
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas: "board" "info" "tools";
+}
+.board-wrap { grid-area: board; position: relative; z-index: 3; /* above the bar, so a rising star can overlap it */ min-height: 0; min-width: 0; }
+.board-wrap > svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; user-select: none; overflow: visible; }
+.info { grid-area: info; display: flex; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.tools { grid-area: tools; display: flex; gap: 8px; justify-content: center; }
+.tools > * { flex: 1 1 0; min-width: 0; max-width: 160px; padding-inline: 4px; }
+.pill {
+  font-size: .8rem; font-weight: 750; white-space: nowrap; padding: 3px 11px; border-radius: 999px;
+  background: var(--bar); color: var(--bar-ink);
+}
+.status { color: var(--muted); font-size: .9rem; min-height: 1.4em; margin: 0; }
+.status[data-message="error"] { color: #952724; }
+.status[data-message="win"] { color: #1a6241; font-weight: 750; }
+
+/* Landscape: the board takes the whole stage and the controls float over the empty top
+   corners beside the tree's sloping sides (the tree is narrow at the top, wide at the bottom). */
+@media (orientation: landscape) and (min-width: 640px) {
+  .stage {
+    position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "board"; padding: 0 8px;
+  }
+  .tools, .info { position: absolute; top: 12px; z-index: 4; width: 140px; pointer-events: none; }
+  .tools > *, .info > * { pointer-events: auto; }
+  .tools { left: 14px; flex-direction: column; justify-content: flex-start; }
+  .tools > * { flex: 0 0 auto; max-width: none; }
+  .info { right: 14px; flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: 10px; text-align: right; width: 180px; }
+  .status { font-size: .95rem; }
+  .pill { font-size: .85rem; }
+}
+@media (max-height: 460px) and (orientation: landscape) { :root { --bar-h: 38px; } .bar .brand { font-size: 1rem; } }
+
+/* Buttons on the stage */
+.stage button {
+  font: 650 .9rem/1.1 system-ui, sans-serif; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: 10px; min-height: 42px; padding: 7px 11px; cursor: pointer;
+  box-shadow: 0 2px 0 var(--line);
+}
+.stage button:hover { border-color: var(--bar); }
+.stage button:active { transform: translateY(1px); box-shadow: none; }
+.stage button:disabled { cursor: default; opacity: .5; box-shadow: none; }
+.stage .primary { background: var(--bar); color: var(--bar-ink); border-color: var(--bar); }
+button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #2e806a; outline-offset: 2px; }
+.bar :focus-visible { outline-color: var(--accent); }
+
+/* How-to-play drawer */
+.scrim { position: fixed; inset: 0; background: #0006; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 5; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(340px, 88vw); padding: 18px 18px 24px; overflow-y: auto;
+  background: var(--card); box-shadow: -8px 0 24px #0003; z-index: 6; visibility: hidden;
+  transform: translateX(100%); transition: transform .22s ease, visibility 0s .22s;
+}
+.drawer h2 { margin: 0 0 8px; font: 600 1.4rem/1.1 Georgia, serif; }
+.drawer ul { margin: 10px 0 14px; padding-left: 20px; color: var(--muted); font-size: .95rem; }
+.drawer li + li { margin-top: 8px; }
+.drawer .close { position: absolute; top: 10px; right: 10px; width: 34px; min-height: 34px; padding: 0; border-radius: 50%; }
+.drawer .keys { color: var(--muted); font-size: .8rem; border-top: 1px solid var(--line); padding-top: 12px; }
+body.help-open .scrim { opacity: 1; pointer-events: auto; }
+body.help-open .drawer { visibility: visible; transform: none; transition: transform .22s ease; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .drawer, .scrim { transition: none; } }
