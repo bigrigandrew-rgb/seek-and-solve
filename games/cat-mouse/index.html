@@ -1,153 +1,388 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cat and Mouse Programming Puzzle</title>
-  <style>
-    body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 0 10px; }
-    #grid { display: grid; gap: 1px; margin: 20px 0; }
-    .cell {
-      width: 32px; height: 32px; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center;
-      font-size: 24px;
-    }
-    textarea { width: 300px; max-width: 90vw; height: 100px; font-size: 1em; }
-    button { font-size: 1em; padding: 6px 18px; margin-top: 6px; cursor: pointer; }
-    #result { font-weight: bold; margin-top: 10px; min-height: 1.4em; text-align: center; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#33406b">
+<title>Cat and Mouse</title>
+<link rel="stylesheet" href="../common/frame.css">
+<style>
+  :root { --bar: #33406b; --bar-ink: #fff6dd; --accent: #f4b942; --frame-bg: #f6efe0; --ink: #2b2a3a; --muted: #5c5a70; --line: #e0d7c3; --card: #fffaf0; }
+  .app { background: radial-gradient(ellipse at 50% 0, #fff9ea, transparent 70%), var(--frame-bg); }
+
+  /* The garden: a checkerboard lawn with the cat and mouse sprites sliding over it. */
+  .board {
+    --size: 12; --cell: calc(min(100cqw, 100cqh) / var(--size));
+    position: absolute; left: 50%; top: 50%; width: min(100cqw, 100cqh); aspect-ratio: 1;
+    transform: translate(-50%, -50%); border: 4px solid #4b6b3a; border-radius: 14px; overflow: hidden;
+    background: #7fbf5f; box-shadow: 0 10px 26px #33406b30, inset 0 0 0 2px #ffffff40;
+  }
+  .field { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--size), 1fr); grid-template-rows: repeat(var(--size), 1fr); }
+  .cell { background: #8ccb6a; transition: background .3s; }
+  .cell.alt { background: #7fbf5f; }
+  .cell.trail { background: #cbe9a8; }
+  .cell.trail.alt { background: #c0e29b; }
+  .sprite {
+    position: absolute; left: calc(var(--x) * 100% / var(--size)); top: calc(var(--y) * 100% / var(--size));
+    width: calc(100% / var(--size)); height: calc(100% / var(--size));
+    display: grid; place-items: center; font-size: calc(var(--cell) * .74); line-height: 1; pointer-events: none;
+    transition: left .14s linear, top .14s linear, opacity .3s, transform .3s;
+    filter: drop-shadow(0 2px 1px #0003);
+  }
+  .sprite.cat { z-index: 3; }
+  .sprite.mouse { z-index: 2; animation: fidget 2.4s ease-in-out infinite; }
+  .sprite.mouse.run { animation: none; }
+  .sprite.gone { opacity: 0; transform: scale(.4); }
+  .sprite.caught { z-index: 4; animation: pop .7s ease-out both; }
+  .sprite.oops { z-index: 4; }
+  .sprite.arrive { animation: arrive .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+  @keyframes fidget { 0%, 85%, 100% { transform: none; } 90% { transform: rotate(-12deg); } 95% { transform: rotate(10deg); } }
+  @keyframes pop { 40% { transform: scale(1.7) rotate(12deg); } to { transform: scale(1.2); } }
+  @keyframes arrive { from { transform: scale(0); } to { transform: scale(1); } }
+
+  /* Tools column: command chips, the code editor, buttons */
+  .stage .tools { flex-wrap: wrap; }
+  .stage .tools > .chips { flex: 1 0 100%; max-width: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stage .chips button { min-height: 38px; padding: 4px 2px; font-size: .78rem; white-space: nowrap; }
+  .stage .tools > .editor { flex: 1 0 100%; max-width: none; }
+  .editor {
+    position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 96px; overflow: hidden;
+    background: #232a40; color: #eef1fb; border-radius: 12px; border: 2px solid #3d4870;
+    font: 500 15px/24px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    box-shadow: inset 0 2px 8px #0006;
+  }
+  .editor:focus-within { border-color: var(--accent); }
+  .gutter { padding: 8px 8px 8px 10px; text-align: right; color: #7f8bb4; background: #1b2136; user-select: none; overflow: hidden; }
+  .gutter div { height: 24px; }
+  .gutter .on { color: #232a40; background: var(--accent); border-radius: 4px; padding: 0 3px; font-weight: 800; }
+  .gutter .bad { color: #fff; background: #d6453d; border-radius: 4px; padding: 0 3px; font-weight: 800; }
+  .editor textarea {
+    grid-column: 2; width: 100%; height: 100%; resize: none; border: 0; outline: 0; padding: 8px 10px; margin: 0;
+    background: transparent; color: inherit; font: inherit; white-space: pre; overflow: auto; caret-color: var(--accent);
+    position: relative; z-index: 1;
+  }
+  .editor textarea::placeholder { color: #7f8bb4; }
+  .hl { position: absolute; left: 0; right: 0; top: 0; height: 24px; background: #f4b94233; display: none; pointer-events: none; }
+  .hl.bad { background: #d6453d44; }
+  .stage .tools > .go { flex: 1 1 0; max-width: none; }
+  .stage .go.primary { background: #3f8f4f; border-color: #3f8f4f; }
+  .stage .go.primary:hover { background: #327a41; }
+  .stage .go.reset { background: var(--accent); border-color: #d99a1f; color: #3a2a05; }
+
+  /* Info: results and how far the cat has come */
+  .info { flex-direction: column; }
+  .stage .status { font-size: 1rem; font-weight: 650; color: var(--ink); }
+  .status[data-message="error"] { color: #a82f28; }
+  .status[data-message="win"] { color: #2c7a3b; font-weight: 800; }
+  .status[data-message="lose"] { color: #8a5a12; }
+  .pill { background: var(--accent); color: #3a2a05; }
+  .drawer h3 { margin: 14px 0 4px; font-size: 1rem; }
+  .drawer pre { margin: 6px 0 0; padding: 10px 12px; border-radius: 10px; background: #232a40; color: #eef1fb; font: 500 .95rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
+
+  @media (orientation: portrait) {
+    .info { flex-direction: row; }
+    .editor { min-height: 100px; height: 112px; }
+  }
+  @media (orientation: landscape) and (min-width: 640px) {
+    .stage.square { grid-template-columns: minmax(230px, 1fr) min(calc(100dvh - var(--bar-h) - 14px), calc(100% - 480px)) minmax(150px, 1fr); }
+    .stage.square .tools { align-self: stretch; flex-wrap: nowrap; width: min(100%, 300px); padding-top: 6px; }
+    .stage.square .tools > .editor { flex: 1 1 0; min-height: 80px; }
+    .stage.square .tools > .go { flex: 0 0 auto; }
+    .stage.square .tools > .chips { flex: 0 0 auto; }
+    .stage.square .tools > .btn-row { flex: 0 0 auto; }
+  }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row > * { flex: 1; }
+  .stage .tools > .btn-row { flex: 1 0 100%; max-width: none; }
+  @media (prefers-reduced-motion: reduce) { .sprite, .cell { transition: none; } .sprite.mouse, .sprite.caught, .sprite.arrive { animation: none; } }
+</style>
 </head>
 <body>
-  <h2>Cat and Mouse Programming Puzzle</h2>
-  <p>The object of this game is to write a program <br>
-  for the cat to tell it how to catch the mouse. <br>
-  You can use commands "left" "right" "up" and "down" <br>
-  followed by a number of squares, for example:<br>
-  <br><code>right 3<br>down 2</code></p>
-  <textarea id="commands" placeholder="Enter your program here..." spellcheck="false"></textarea>
-  <button id="goButton">Go</button>
-  <div id="result"></div>
-  <div id="grid"></div>
+<div class="app">
+  <header class="bar">
+    <a href="../index.html" data-home aria-label="All games" title="All games">◀</a>
+    <div class="brand"><span class="icon" aria-hidden="true">🐱</span><span>Cat and Mouse</span></div>
+    <span class="spacer"></span>
+    <label for="size" class="sr-only">Garden size</label>
+    <select id="size">
+      <option value="8">Small garden</option>
+      <option value="12" selected>Medium garden</option>
+      <option value="16">Large garden</option>
+    </select>
+    <button class="round" data-help aria-expanded="false" aria-controls="guide" aria-label="How to play" title="How to play">?</button>
+  </header>
+  <main class="stage square" aria-label="Play Cat and Mouse">
+    <div class="board-wrap">
+      <div id="board" class="board" role="img" aria-label="Garden with a cat and a mouse"><div id="field" class="field"></div></div>
+    </div>
+    <div class="info">
+      <span id="steps" class="pill">👣 0 steps</span>
+      <p id="status" class="status" role="status">Write a program to send the cat to the mouse.</p>
+    </div>
+    <div class="tools">
+      <div class="chips" role="group" aria-label="Add a command">
+        <button data-add="left">⬅ left</button>
+        <button data-add="right">right ➡</button>
+        <button data-add="up">⬆ up</button>
+        <button data-add="down">⬇ down</button>
+      </div>
+      <div class="editor">
+        <div id="gutter" class="gutter" aria-hidden="true"></div>
+        <div id="hl" class="hl" aria-hidden="true"></div>
+        <textarea id="commands" placeholder="right 3&#10;down 2" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your program"></textarea>
+      </div>
+      <div class="btn-row">
+        <button id="goButton" class="go primary">▶ Go</button>
+      </div>
+    </div>
+  </main>
+  <div class="scrim"></div>
+  <aside class="drawer" id="guide" aria-label="How to play">
+    <button class="close" data-help-close aria-label="Close">✕</button>
+    <h2>How to play</h2>
+    <ul id="rules">
+      <li>The 🐱 cat is hungry and the 🐭 mouse is hiding somewhere in the garden.</li>
+      <li>Write a <strong>program</strong> that tells the cat where to walk. Each line is a direction and
+        a number of squares.</li>
+      <li>Land on the mouse at any point and you <strong>win</strong>! If the cat finishes without catching it,
+        the mouse runs away.</li>
+    </ul>
+    <h3>Commands</h3>
+    <p style="margin:0;color:var(--muted);font-size:.95rem"><strong>left</strong>, <strong>right</strong>, <strong>up</strong>
+      and <strong>down</strong>, followed by a number:</p>
+    <pre>right 3
+down 2</pre>
+    <p style="color:var(--muted);font-size:.9rem">Tip: tap the command buttons to add a line, then change the number.
+      The cat stops at the edge of the garden.</p>
+    <p class="keys">Press Ctrl + Enter to run your program.</p>
+  </aside>
+</div>
+<script src="../common/game.js"></script>
+<script src="../common/frame.js"></script>
+<script>
+"use strict";
+const board = document.getElementById("board");
+const field = document.getElementById("field");
+const statusEl = document.getElementById("status");
+const stepsEl = document.getElementById("steps");
+const button = document.getElementById("goButton");
+const sizeSelect = document.getElementById("size");
+const editor = document.getElementById("commands");
+const gutter = document.getElementById("gutter");
+const hl = document.getElementById("hl");
+const LINE = 24;          // px, must match the editor's line height
+const cells = [];
+let gridSize, catPos, mousePos, cat, mouse, running = false, finished = false, steps = 0;
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const getCell = (x, y) => cells[y * gridSize + x];
+const randomPosition = () => ({ x: Math.floor(Math.random() * gridSize), y: Math.floor(Math.random() * gridSize) });
 
-  <script src="../common/game.js"></script>
-  <script>
-    const grid = document.getElementById("grid");
-    const result = document.getElementById("result");
-    const button = document.getElementById("goButton");
-    const cells = [];
-    let gridSize, catPos, mousePos, running = false;
-    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+function sprite(kind, emoji) {
+  const node = document.createElement("div");
+  node.className = `sprite ${kind}`;
+  node.textContent = emoji;
+  node.setAttribute("aria-hidden", "true");
+  field.append(node);
+  return node;
+}
+function put(node, pos) {
+  node.style.setProperty("--x", pos.x);
+  node.style.setProperty("--y", pos.y);
+}
 
-    function buildGrid() {
-      grid.style.gridTemplateColumns = `repeat(${gridSize}, 32px)`;
-      grid.style.gridTemplateRows = `repeat(${gridSize}, 32px)`;
-      for (let i = 0; i < gridSize * gridSize; i++) {
-        const cell = document.createElement("div");
-        cell.className = "cell";
-        grid.appendChild(cell);
-        cells.push(cell);
-      }
-    }
+function buildGrid() {
+  field.replaceChildren();
+  cells.length = 0;
+  board.style.setProperty("--size", gridSize);
+  for (let i = 0; i < gridSize * gridSize; i++) {
+    const cell = document.createElement("div");
+    cell.className = "cell" + ((i % gridSize + Math.floor(i / gridSize)) % 2 ? " alt" : "");
+    field.append(cell);
+    cells.push(cell);
+  }
+  mouse = sprite("mouse", "🐭");
+  cat = sprite("cat", "🐱");
+}
 
-    const getCell = (x, y) => cells[y * gridSize + x];
-    const randomPosition = () => ({ x: Math.floor(Math.random() * gridSize), y: Math.floor(Math.random() * gridSize) });
+function setResult(text, kind = "") {
+  statusEl.textContent = text;
+  statusEl.dataset.message = kind;
+}
+function setSteps(n) {
+  steps = n;
+  stepsEl.textContent = `👣 ${n} ${n === 1 ? "step" : "steps"}`;
+}
 
-    function setResult(text, color = "black") {
-      result.textContent = text;
-      result.style.color = color;
-    }
+// The editor: line numbers and a highlight bar for the line that is running.
+function drawGutter(active = -1, bad = -1) {
+  const count = Math.max(editor.value.split("\n").length, 4);
+  gutter.replaceChildren(...Array.from({ length: count }, (_, i) => {
+    const row = document.createElement("div");
+    const span = document.createElement("span");
+    span.textContent = i + 1;
+    if (i === active) span.className = "on";
+    if (i === bad) span.className = "bad";
+    row.append(span);
+    return row;
+  }));
+  gutter.scrollTop = editor.scrollTop;
+  const mark = bad >= 0 ? bad : active;
+  hl.style.display = mark >= 0 ? "block" : "none";
+  hl.classList.toggle("bad", bad >= 0);
+  hl.style.top = `${8 + mark * LINE - editor.scrollTop}px`;
+}
+editor.addEventListener("input", () => drawGutter());
+editor.addEventListener("scroll", () => { gutter.scrollTop = editor.scrollTop; });
 
-    function placeCharacters() {
-      setResult("");
-      cells.forEach(cell => cell.textContent = "");
-      catPos = randomPosition();
-      do { mousePos = randomPosition(); } while (mousePos.x === catPos.x && mousePos.y === catPos.y);
-      getCell(catPos.x, catPos.y).textContent = "🐱";
-      getCell(mousePos.x, mousePos.y).textContent = "🐭";
-    }
+function placeCharacters() {
+  finished = false;
+  setResult("Write a program to send the cat to the mouse.");
+  setSteps(0);
+  cells.forEach(cell => cell.classList.remove("trail"));
+  catPos = randomPosition();
+  do { mousePos = randomPosition(); } while (mousePos.x === catPos.x && mousePos.y === catPos.y);
+  cat.className = "sprite cat arrive";
+  mouse.className = "sprite mouse arrive";
+  mouse.textContent = "🐭";
+  cat.textContent = "🐱";
+  put(cat, catPos);
+  put(mouse, mousePos);
+  drawGutter();
+  setTimeout(() => { cat.classList.remove("arrive"); mouse.classList.remove("arrive"); }, 600);
+}
 
-    async function runProgram() {
-      running = true;
-      setResult("");
-      const lines = document.getElementById("commands").value.trim().split("\n").filter(l => l.trim());
-      let x = catPos.x;
-      let y = catPos.y;
-      const validDirs = ["left", "right", "up", "down"];
+async function runProgram() {
+  running = true;
+  button.disabled = true;
+  editor.readOnly = true;
+  setResult("Running your program…");
+  cat.classList.remove("arrive");
+  mouse.classList.remove("arrive");
+  const rows = editor.value.split("\n").map((text, index) => ({ text: text.trim(), index })).filter(r => r.text);
+  let { x, y } = catPos;
+  const validDirs = ["left", "right", "up", "down"];
 
-      for (const line of lines) {
-        const [dirRaw, stepsStr] = line.trim().split(/\s+/);
-        const dir = (dirRaw || "").toLowerCase();
-        const steps = parseInt(stepsStr, 10);
+  for (const { text, index } of rows) {
+    const [dirRaw, stepsStr] = text.split(/\s+/);
+    const dir = (dirRaw || "").toLowerCase();
+    const count = parseInt(stepsStr, 10);
 
-        if (!validDirs.includes(dir) || isNaN(steps)) {
-          getCell(x, y).textContent = "❌";
-          setResult(`Program error on line "${line.trim()}". Please try again.`, "darkred");
-          await sleep(1000);
-          await mouseEscape();
-          return;
-        }
-
-        for (let i = 0; i < steps; i++) {
-          if (dir === "left") x = Math.max(0, x - 1);
-          if (dir === "right") x = Math.min(gridSize - 1, x + 1);
-          if (dir === "up") y = Math.max(0, y - 1);
-          if (dir === "down") y = Math.min(gridSize - 1, y + 1);
-
-          await sleep(150);
-          cells.forEach(cell => { if (cell.textContent === "🐱") cell.textContent = ""; });
-          getCell(x, y).textContent = "🐱";
-
-          if (x === mousePos.x && y === mousePos.y) {
-            setResult("🎉 You win! You caught the mouse!", "darkgreen");
-            finish();
-            Hunt.win();
-            return;
-          }
-        }
-      }
-
-      setResult("🐱 goes hungry.", "darkred");
-      await sleep(1000);
+    if (!validDirs.includes(dir) || isNaN(count)) {
+      drawGutter(-1, index);
+      cat.textContent = "😵";
+      setResult(`Line ${index + 1}: “${text}” isn’t a command. Try left, right, up or down and a number.`, "error");
+      await sleep(1200);
       await mouseEscape();
+      return;
     }
+    drawGutter(index);
 
-    async function mouseEscape() {
-      const directions = [{ dx: -1, dy: 0 }, { dx: 1, dy: 0 }, { dx: 0, dy: -1 }, { dx: 0, dy: 1 }];
-      const dir = directions[Math.floor(Math.random() * directions.length)];
-      let { x, y } = mousePos;
-      while (x >= 0 && x < gridSize && y >= 0 && y < gridSize) {
-        if (getCell(x, y).textContent === "🐭") getCell(x, y).textContent = "";
-        x += dir.dx;
-        y += dir.dy;
-        if (x >= 0 && x < gridSize && y >= 0 && y < gridSize && !getCell(x, y).textContent) {
-          getCell(x, y).textContent = "🐭";
-          await sleep(150);
-          getCell(x, y).textContent = "";
-        }
+    for (let i = 0; i < count; i++) {
+      if (dir === "left") x = Math.max(0, x - 1);
+      if (dir === "right") x = Math.min(gridSize - 1, x + 1);
+      if (dir === "up") y = Math.max(0, y - 1);
+      if (dir === "down") y = Math.min(gridSize - 1, y + 1);
+      put(cat, { x, y });
+      setSteps(steps + 1);
+      getCell(x, y).classList.add("trail");
+      await sleep(160);
+
+      if (x === mousePos.x && y === mousePos.y) {
+        mouse.textContent = "🎉";
+        mouse.classList.add("caught");
+        cat.textContent = "😸";
+        setResult("🎉 You win! You caught the mouse!", "win");
+        drawGutter();
+        finish();
+        Hunt.win();
+        return;
       }
-      result.textContent += " 🐭 ran away!";
-      finish();
     }
+  }
+  drawGutter();
+  cat.textContent = "😿";
+  setResult("The cat goes hungry.", "lose");
+  await sleep(900);
+  await mouseEscape();
+}
 
-    function finish() {
-      running = false;
-      button.textContent = "Reset";
-    }
+async function mouseEscape() {
+  const directions = [{ dx: -1, dy: 0 }, { dx: 1, dy: 0 }, { dx: 0, dy: -1 }, { dx: 0, dy: 1 }];
+  const dir = directions[Math.floor(Math.random() * directions.length)];
+  let { x, y } = mousePos;
+  mouse.classList.add("run");
+  while (x >= 0 && x < gridSize && y >= 0 && y < gridSize) {
+    x += dir.dx;
+    y += dir.dy;
+    put(mouse, { x, y });
+    await sleep(110);
+  }
+  mouse.classList.add("gone");
+  statusEl.textContent += " 🐭 ran away!";
+  drawGutter();
+  finish();
+}
 
-    button.addEventListener("click", () => {
-      if (running) return;
-      if (button.textContent === "Go") runProgram();
-      else {
-        placeCharacters();
-        button.textContent = "Go";
-        document.getElementById("commands").value = "";
-      }
-    });
+function finish() {
+  running = false;
+  finished = true;
+  button.disabled = false;
+  editor.readOnly = false;
+  button.textContent = "↻ New game";
+  button.classList.replace("primary", "reset");
+}
 
-    Hunt.start(station => {
-      gridSize = Hunt.option(station, "size", 16);
-      buildGrid();
-      placeCharacters();
-    });
-  </script>
+function newGame() {
+  placeCharacters();
+  button.textContent = "▶ Go";
+  button.classList.replace("reset", "primary");
+  editor.value = "";
+  drawGutter();
+}
+
+button.addEventListener("click", () => {
+  if (running) return;
+  if (finished) newGame();
+  else runProgram();
+});
+editor.addEventListener("keydown", event => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !running && !finished) {
+    event.preventDefault();
+    runProgram();
+  }
+});
+document.querySelectorAll("[data-add]").forEach(chip => chip.addEventListener("click", () => {
+  if (running) return;
+  const value = editor.value;
+  const prefix = value && !value.endsWith("\n") ? "\n" : "";
+  const start = value.length + prefix.length + chip.dataset.add.length + 1;
+  editor.value = `${value}${prefix}${chip.dataset.add} 1`;
+  editor.focus();
+  editor.setSelectionRange(start, start + 1);       // so typing replaces the number
+  editor.scrollTop = editor.scrollHeight;
+  drawGutter();
+}));
+sizeSelect.addEventListener("change", () => {
+  try { localStorage.setItem("cat-mouse-size", sizeSelect.value); } catch {}
+  gridSize = Number(sizeSelect.value);
+  buildGrid();
+  newGame();
+});
+
+Hunt.start(station => {
+  gridSize = 12;
+  if (Hunt.embedded) {
+    // In a hunt every team plays the same garden size, set by the hunt file.
+    gridSize = Hunt.option(station, "size", 16);
+    sizeSelect.hidden = true;
+  } else {
+    try { gridSize = Number(localStorage.getItem("cat-mouse-size")) || 12; } catch {}
+    if (![8, 12, 16].includes(gridSize)) gridSize = 12;
+    sizeSelect.value = gridSize;
+  }
+  buildGrid();
+  newGame();
+});
+</script>
 </body>
 </html>
