@@ -140,7 +140,7 @@ function buildBoard() {
   const colors = pickColors();
   svg.replaceChildren();
   // Room above the tree for the Christmas star.
-  svg.setAttribute("viewBox", `${fmt(-k / 2 - 1.05)} -0.95 ${fmt(k + 2.1)} ${fmt(k * H + 1.8)}`);
+  svg.setAttribute("viewBox", `${fmt(-k / 2 - 1.05)} -0.6 ${fmt(k + 2.1)} ${fmt(k * H + 1.45)}`);
   const defs = el("defs", {}, svg);
   const glow = el("radialGradient", { id: "star-glow" }, defs);
   el("stop", { offset: "0%", "stop-color": "#fff8c8", "stop-opacity": ".95" }, glow);
