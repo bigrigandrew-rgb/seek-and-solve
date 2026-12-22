@@ -60,6 +60,9 @@
   .over-card .over-fox { font-size: 2.4rem; line-height: 1; margin: 0; }
   .over-buttons { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
   @media (prefers-reduced-motion: reduce) { .stage .tile[data-caught="true"] { animation: none; } }
+  .attack-only, .logic-only { display: none; }
+  body.attack .attack-only, body:not(.attack) .logic-only { display: list-item; }
+  .stage .attack[aria-pressed="true"] { background: #e8761e; border-color: #e8761e; color: #fff; }
   .paw { display: block; width: calc(var(--cell) * .58); height: calc(var(--cell) * .58); fill: #6f7b75; opacity: .75; }
   .stage .tile.pressing { filter: brightness(.82); }
   .tile { -webkit-touch-callout: none; -webkit-user-select: none; }
@@ -105,6 +108,7 @@
     <div class="tools">
       <button id="undo" disabled>↶ Undo</button>
       <button id="check">Check</button>
+      <button id="attack" class="attack" aria-pressed="false" title="Fox attack: stepping on a fox ends the game">🦊 Attack</button>
       <button id="new-board" class="primary">New forest</button>
     </div>
   </main>
@@ -114,15 +118,17 @@
     <h2>How to play</h2>
     <ul id="rules">
       <li>Hunt for all the foxes hiding in the forest! Every fox has his own territory.</li>
-      <li><strong>Walk carefully.</strong> You have to make your way through the whole forest without touching a fox.
-        Step on a tile where a fox is hiding and it’s <strong>game over</strong>!</li>
+      <li class="attack-only"><strong>Fox attack is on. Walk carefully!</strong> You have to make your way through the
+        whole forest without touching a fox. Step on a tile where a fox is hiding and it’s <strong>game over</strong>!</li>
       <li>Only <strong>one fox</strong> can live on each <strong>lane</strong> (row), each <strong>aisle</strong> (column)
         and each <strong>patch of woods</strong> (color).</li>
       <li>Foxes are shy. <strong>No two foxes can be neighbors</strong>, not even corner to corner.
         The tiles around a fox get a dot because they’re too close.</li>
-      <li><strong>Tap</strong> a tile to step on it. If it’s safe you leave a paw print. When you’re sure a fox is
+      <li><strong>Tap</strong> a tile to step on it and leave a paw print (no fox here). When you’re sure a fox is
         hiding somewhere, <strong>press and hold</strong> (or <strong>right-click</strong>) to mark him, and don’t step there.
         Do the same again to take a mark back.</li>
+      <li class="logic-only">Want more thrills? Turn on <strong>🦊 Attack</strong>: stepping on a hidden fox is game over!
+        Turn it off for relaxed logic play where you can step anywhere.</li>
     </ul>
     <label class="control"><input type="checkbox" id="show-ids"> Show region numbers</label>
     <p class="keys">Arrow keys move. Space or X steps on a tile, F marks a fox.</p>
@@ -336,8 +342,10 @@ const status = document.querySelector("#status");
 const showIds = document.querySelector("#show-ids");
 const undoButton = document.querySelector("#undo");
 const over = document.querySelector("#over");
+const attackButton = document.querySelector("#attack");
 const retryButton = document.querySelector("#retry");
 let size, puzzle, marks, tiles, activeCell;
+let attack = false;   // fox attack: stepping on a hidden fox ends the game
 let lost = null;   // the cell of the fox you stepped on, or null while the hunt goes on
 let history = [];
 // The mark left on a tile with no fox: a grey paw print ("a fox passed through, but didn't stay").
@@ -489,7 +497,8 @@ function render(check = false) {
     const left = size - count;
     message(`No trouble so far. ${left} more ${left === 1 ? "fox is" : "foxes are"} still hiding.`);
   } else {
-    message("Tap a tile to step on it. Careful! Press and hold (or right-click) to mark a fox.");
+    message(attack ? "Fox attack! Tap a tile to step on it, but watch out. Press and hold (or right-click) to mark a fox."
+      : "Tap a tile to cross it out. Press and hold (or right-click) to mark a fox.");
   }
 }
 
@@ -518,7 +527,7 @@ function start(nextSize, saved = null) {
 // Stepping on a tile marks it safe, unless a fox is hiding there.
 function step(cell) {
   if (lost !== null) return;
-  if (marks[cell] !== "empty" && puzzle.foxes.has(cell)) { gameOver(cell); return; }
+  if (attack && marks[cell] !== "empty" && puzzle.foxes.has(cell)) { gameOver(cell); return; }
   edit(cell, "empty");
 }
 
@@ -529,6 +538,15 @@ function gameOver(cell) {
   navigator.vibrate?.([60, 40, 60]);
   over.hidden = false;
   retryButton.focus();
+}
+
+function setAttack(on, save = true) {
+  attack = on;
+  document.body.classList.toggle("attack", on);
+  attackButton.setAttribute("aria-pressed", String(on));
+  if (!on && lost !== null) { lost = null; over.hidden = true; }   // switching to logic play lets you carry on
+  if (save) { try { localStorage.setItem("fox-hunt-attack", on ? "1" : "0"); } catch {} }
+  if (tiles) render();
 }
 
 function tryAgain() {
@@ -636,6 +654,7 @@ undoButton.addEventListener("click", () => {
 });
 document.querySelector("#check").addEventListener("click", () => render(true));
 retryButton.addEventListener("click", tryAgain);
+attackButton.addEventListener("click", () => setAttack(!attack));
 document.querySelector("#over-new").addEventListener("click", () => start(size));
 document.querySelector("#new-board").addEventListener("click", () => start(size));
 sizeSelect.addEventListener("change", () => start(Number(sizeSelect.value)));
@@ -651,6 +670,11 @@ Hunt.start(station => {
     preferred = Hunt.option(station, "size", 8);
     storageKey += ":hunt";
     sizeSelect.disabled = true;
+    // Hunts play gently unless the hunt file asks for it: options: { attack: true }.
+    setAttack(Boolean(Hunt.option(station, "attack", false)), false);
+    attackButton.hidden = true;
+  } else {
+    try { setAttack(localStorage.getItem("fox-hunt-attack") === "1", false); } catch { setAttack(false, false); }
   }
   let saved = loadGame();
   if (Hunt.embedded && saved?.size !== preferred) saved = null;
