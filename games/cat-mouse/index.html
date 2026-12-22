@@ -20,6 +20,10 @@
   .field { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--size), 1fr); grid-template-rows: repeat(var(--size), 1fr); }
   .cell { background: #8ccb6a; transition: background .3s; }
   .cell.alt { background: #7fbf5f; }
+  .cell.wall, .cell.wall.alt { background: #2f6b3a; box-shadow: inset 0 0 0 2px #25552e, inset 0 -5px 0 #25552e55; position: relative; }
+  .cell.wall::after { content: "🌳"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--cell) * .68); line-height: 1; }
+  .cell.log, .cell.log.alt { background: repeating-linear-gradient(90deg, #b8844f 0 9px, #a5743f 9px 11px); box-shadow: inset 0 0 0 2px #7d5530; position: relative; }
+  .cell.log::after { content: "🪵"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--cell) * .66); line-height: 1; }
   .cell.trail { background: #cbe9a8; }
   .cell.trail.alt { background: #c0e29b; }
   .sprite {
@@ -34,9 +38,12 @@
   .sprite.mouse.run { animation: none; }
   .sprite.gone { opacity: 0; transform: scale(.4); }
   .sprite.caught { z-index: 4; animation: pop .7s ease-out both; }
-  .sprite.oops { z-index: 4; }
+  .sprite.hop { animation: hop var(--hop, .4s) ease-in-out; }
+  .sprite.dodge { animation: dodge .5s ease-out; }
   .sprite.arrive { animation: arrive .5s cubic-bezier(.3, 1.5, .5, 1) both; }
   @keyframes fidget { 0%, 85%, 100% { transform: none; } 90% { transform: rotate(-12deg); } 95% { transform: rotate(10deg); } }
+  @keyframes hop { 50% { transform: translateY(-60%) scale(1.4); } }
+  @keyframes dodge { 30% { transform: translateY(-40%) rotate(-15deg); } 60% { transform: translateY(-40%) rotate(15deg); } }
   @keyframes pop { 40% { transform: scale(1.7) rotate(12deg); } to { transform: scale(1.2); } }
   @keyframes arrive { from { transform: scale(0); } to { transform: scale(1); } }
 
@@ -44,6 +51,7 @@
   .stage .tools { flex-wrap: wrap; }
   .stage .tools > .chips { flex: 1 0 100%; max-width: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .stage .chips button { min-height: 38px; padding: 4px 2px; font-size: .78rem; white-space: nowrap; }
+  .stage .tools > .chips[hidden] { display: none; }
   .stage .tools > .editor { flex: 1 0 100%; max-width: none; }
   .editor {
     position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 96px; overflow: hidden;
@@ -67,6 +75,7 @@
   .stage .tools > .go { flex: 1 1 0; max-width: none; }
   .stage .go.primary { background: #3f8f4f; border-color: #3f8f4f; }
   .stage .go.primary:hover { background: #327a41; }
+  .stage #newButton { flex: 0 0 auto; }
   .stage .go.reset { background: var(--accent); border-color: #d99a1f; color: #3a2a05; }
 
   /* Info: results and how far the cat has come */
@@ -79,6 +88,7 @@
   .drawer h3 { margin: 14px 0 4px; font-size: 1rem; }
   .drawer pre { margin: 6px 0 0; padding: 10px 12px; border-radius: 10px; background: #232a40; color: #eef1fb; font: 500 .95rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
 
+  @media (max-width: 480px) { .brand span:last-child { display: none; } }
   @media (orientation: portrait) {
     .info { flex-direction: row; }
     .editor { min-height: 100px; height: 112px; }
@@ -94,7 +104,7 @@
   .btn-row { display: flex; gap: 8px; }
   .btn-row > * { flex: 1; }
   .stage .tools > .btn-row { flex: 1 0 100%; max-width: none; }
-  @media (prefers-reduced-motion: reduce) { .sprite, .cell { transition: none; } .sprite.mouse, .sprite.caught, .sprite.arrive { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .sprite, .cell { transition: none; } .sprite.mouse, .sprite.caught, .sprite.arrive, .sprite.hop { animation: none; } }
 </style>
 </head>
 <body>
@@ -103,11 +113,18 @@
     <a href="../index.html" data-home aria-label="All games" title="All games">◀</a>
     <div class="brand"><span class="icon" aria-hidden="true">🐱</span><span>Cat and Mouse</span></div>
     <span class="spacer"></span>
+    <label for="level" class="sr-only">Level</label>
+    <select id="level">
+      <option value="1">Level 1</option>
+      <option value="2">Level 2</option>
+      <option value="3">Level 3</option>
+      <option value="4">Level 4</option>
+    </select>
     <label for="size" class="sr-only">Garden size</label>
     <select id="size">
-      <option value="8">Small garden</option>
-      <option value="12" selected>Medium garden</option>
-      <option value="16">Large garden</option>
+      <option value="8">8 × 8</option>
+      <option value="12" selected>12 × 12</option>
+      <option value="16">16 × 16</option>
     </select>
     <button class="round" data-help aria-expanded="false" aria-controls="guide" aria-label="How to play" title="How to play">?</button>
   </header>
@@ -120,7 +137,7 @@
       <p id="status" class="status" role="status">Write a program to send the cat to the mouse.</p>
     </div>
     <div class="tools">
-      <div class="chips" role="group" aria-label="Add a command">
+      <div id="chips" class="chips" role="group" aria-label="Add a command">
         <button data-add="left">⬅ left</button>
         <button data-add="right">right ➡</button>
         <button data-add="up">⬆ up</button>
@@ -133,6 +150,7 @@
       </div>
       <div class="btn-row">
         <button id="goButton" class="go primary">▶ Go</button>
+        <button id="newButton" class="go">🎲 New game</button>
       </div>
     </div>
   </main>
@@ -144,16 +162,31 @@
       <li>The 🐱 cat is hungry and the 🐭 mouse is hiding somewhere in the garden.</li>
       <li>Write a <strong>program</strong> that tells the cat where to walk. Each line is a direction and
         a number of squares.</li>
-      <li>Land on the mouse at any point and you <strong>win</strong>! If the cat finishes without catching it,
-        the mouse runs away.</li>
+      <li>Catch the mouse to <strong>win</strong>! If the cat misses, the mouse runs away. Press
+        <strong>↻ Try again</strong> to run the same garden again. Your program stays, so you can fix it.</li>
+    </ul>
+    <h3>Levels</h3>
+    <ul>
+      <li><strong>Level 1:</strong> The cat bumps along the garden fence and catches the mouse the moment it
+        steps on it.</li>
+      <li><strong>Level 2:</strong> No fence! The cat <strong>falls out of the garden</strong> if it walks off the edge.
+        And it only catches the mouse if it <strong>stops on the mouse’s square</strong> at the end of the program.</li>
+      <li><strong>Level 3:</strong> Hedges 🌳 block the way. If the cat walks into a hedge it <strong>stops</strong>
+        and ignores the rest of your program. Plan a path through the maze!</li>
+      <li><strong>Level 4:</strong> Logs 🪵 block the path, and the cat will trip if it walks into one. But the cat can
+        <strong>jump</strong> over logs (up to 3 squares at a time)! A hedge is too tall to jump over, ever. Type the command buttons yourself from
+        Level 2 on. No more helpers!</li>
     </ul>
     <h3>Commands</h3>
     <p style="margin:0;color:var(--muted);font-size:.95rem"><strong>left</strong>, <strong>right</strong>, <strong>up</strong>
       and <strong>down</strong>, followed by a number:</p>
     <pre>right 3
 down 2</pre>
-    <p style="color:var(--muted);font-size:.9rem">Tip: tap the command buttons to add a line, then change the number.
-      The cat stops at the edge of the garden.</p>
+    <p style="margin:10px 0 0;color:var(--muted);font-size:.95rem"><strong>Level 4:</strong> <strong>jump</strong> leaps
+      over the squares in between, then lands:</p>
+    <pre>jump right 2</pre>
+    <p style="margin:6px 0 0;color:var(--muted);font-size:.85rem">The cat flies over logs on the way, but it must land on a free square.</p>
+    <p style="color:var(--muted);font-size:.9rem">Tip: on Level 1 the command buttons add a line for you. After that you type your own program.</p>
     <p class="keys">Press Ctrl + Enter to run your program.</p>
   </aside>
 </div>
@@ -167,15 +200,28 @@ const statusEl = document.getElementById("status");
 const stepsEl = document.getElementById("steps");
 const button = document.getElementById("goButton");
 const sizeSelect = document.getElementById("size");
+const levelSelect = document.getElementById("level");
+const newButton = document.getElementById("newButton");
+const chips = document.getElementById("chips");
 const editor = document.getElementById("commands");
 const gutter = document.getElementById("gutter");
 const hl = document.getElementById("hl");
 const LINE = 24;          // px, must match the editor's line height
 const cells = [];
-let gridSize, catPos, mousePos, cat, mouse, running = false, finished = false, steps = 0;
+const LEVEL_HINTS = {
+  1: "Write a program to send the cat to the mouse.",
+  2: "Careful! Don’t fall off the edge, and stop right on the mouse.",
+  3: "Find a way through the hedges, and stop on the mouse.",
+  4: "Logs can be jumped, hedges can’t. Try: jump right 2"
+};
+let gridSize, level = 1, catPos, mousePos, walls = new Set(), logs = new Set(), cat, mouse;
+let running = false, finished = false, steps = 0;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const getCell = (x, y) => cells[y * gridSize + x];
+const inside = (x, y) => x >= 0 && x < gridSize && y >= 0 && y < gridSize;
 const randomPosition = () => ({ x: Math.floor(Math.random() * gridSize), y: Math.floor(Math.random() * gridSize) });
+const MAX_JUMP = 3;   // the cat can leap at most this many squares
+const DIRS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
 function sprite(kind, emoji) {
   const node = document.createElement("div");
@@ -234,88 +280,317 @@ function drawGutter(active = -1, bad = -1) {
 editor.addEventListener("input", () => drawGutter());
 editor.addEventListener("scroll", () => { gutter.scrollTop = editor.scrollTop; });
 
-function placeCharacters() {
+// Shortest walk from a to b around the hedges (or -1), to be sure a maze can be solved.
+function pathLength(a, b, blocked = walls) {
+  const dist = new Map([[a.y * gridSize + a.x, 0]]);
+  const queue = [a];
+  for (const { x, y } of queue) {
+    const d = dist.get(y * gridSize + x);
+    if (x === b.x && y === b.y) return d;
+    for (const [dx, dy] of Object.values(DIRS)) {
+      const nx = x + dx, ny = y + dy, key = ny * gridSize + nx;
+      if (inside(nx, ny) && !blocked.has(key) && !dist.has(key)) {
+        dist.set(key, d + 1);
+        queue.push({ x: nx, y: ny });
+      }
+    }
+  }
+  return -1;
+}
+
+// Level 3: scatter hedges until there is a way through that needs a detour.
+function makeWalls() {
+  walls = new Set();
+  if (level < 3) return;
+  const direct = Math.abs(catPos.x - mousePos.x) + Math.abs(catPos.y - mousePos.y);
+  for (let attempt = 0; attempt < 300; attempt++) {
+    walls = new Set();
+    for (let i = 0; i < gridSize * gridSize; i++) {
+      const x = i % gridSize, y = Math.floor(i / gridSize);
+      if ((x === catPos.x && y === catPos.y) || (x === mousePos.x && y === mousePos.y)) continue;
+      if (Math.random() < 0.24) walls.add(i);
+    }
+    const length = pathLength(catPos, mousePos);
+    if (length >= 0 && (length >= direct + 4 || attempt > 150)) return;
+  }
+  walls = new Set();   // very unlikely: fall back to an open garden
+}
+
+// Can the cat get from a to b if it may also jump over logs (never over hedges)?
+function reachableByJumping(a, b) {
+  const seen = new Set([a.y * gridSize + a.x]);
+  const queue = [a];
+  const free = (x, y) => inside(x, y) && !walls.has(y * gridSize + x) && !logs.has(y * gridSize + x);
+  for (const { x, y } of queue) {
+    if (x === b.x && y === b.y) return true;
+    for (const [dx, dy] of Object.values(DIRS)) {
+      for (let k = 1; k <= MAX_JUMP; k++) {
+        const nx = x + dx * k, ny = y + dy * k;
+        if (!inside(nx, ny)) break;
+        if (walls.has(ny * gridSize + nx)) break;           // a hedge blocks every jump
+        const key = ny * gridSize + nx;
+        if (free(nx, ny) && !seen.has(key)) { seen.add(key); queue.push({ x: nx, y: ny }); }
+      }
+    }
+  }
+  return false;
+}
+
+// Level 4: log fences cut the garden in pieces, so the cat has to jump at least once.
+function makeJumpGarden() {
+  const fences = gridSize >= 12 ? 2 : 1;
+  for (let attempt = 0; attempt < 600; attempt++) {
+    walls = new Set();
+    logs = new Set();
+    const used = new Set();
+    while (used.size < fences) {
+      const line = `${Math.random() < 0.5 ? "row" : "col"}${2 + Math.floor(Math.random() * (gridSize - 4))}`;
+      used.add(line);
+    }
+    for (const line of used) {
+      const index = Number(line.slice(3));
+      for (let i = 0; i < gridSize; i++) logs.add(line.startsWith("row") ? index * gridSize + i : i * gridSize + index);
+    }
+    const open = [];
+    for (let i = 0; i < gridSize * gridSize; i++) {
+      if (logs.has(i)) continue;
+      if (Math.random() < 0.1) walls.add(i); else open.push(i);
+    }
+    if (open.length < 2) continue;
+    const a = open[Math.floor(Math.random() * open.length)];
+    const b = open[Math.floor(Math.random() * open.length)];
+    if (a === b) continue;
+    catPos = { x: a % gridSize, y: Math.floor(a / gridSize) };
+    mousePos = { x: b % gridSize, y: Math.floor(b / gridSize) };
+    const blocked = new Set([...walls, ...logs]);
+    if (pathLength(catPos, mousePos, blocked) < 0 && reachableByJumping(catPos, mousePos)) return;
+  }
+  // Very unlikely fallback: one log fence, no hedges, cat and mouse on opposite sides.
+  walls = new Set();
+  logs = new Set();
+  const column = Math.floor(gridSize / 2);
+  for (let y = 0; y < gridSize; y++) logs.add(y * gridSize + column);
+  catPos = { x: 0, y: Math.floor(Math.random() * gridSize) };
+  mousePos = { x: gridSize - 1, y: Math.floor(Math.random() * gridSize) };
+}
+
+// newMap: new positions (and hedges). Otherwise the same garden is set up again.
+function placeCharacters(newMap) {
+  if (newMap) {
+    logs = new Set();
+    if (level >= 4) makeJumpGarden();
+    else {
+      catPos = randomPosition();
+      do { mousePos = randomPosition(); } while (mousePos.x === catPos.x && mousePos.y === catPos.y);
+      makeWalls();
+    }
+  }
+  chips.hidden = level > 1;       // from Level 2 on, students type every command
   finished = false;
-  setResult("Write a program to send the cat to the mouse.");
+  setResult(LEVEL_HINTS[level]);
   setSteps(0);
-  cells.forEach(cell => cell.classList.remove("trail"));
-  catPos = randomPosition();
-  do { mousePos = randomPosition(); } while (mousePos.x === catPos.x && mousePos.y === catPos.y);
+  cells.forEach((cell, i) => {
+    cell.classList.remove("trail");
+    cell.classList.toggle("wall", walls.has(i));
+    cell.classList.toggle("log", logs.has(i));
+  });
   cat.className = "sprite cat arrive";
   mouse.className = "sprite mouse arrive";
-  mouse.textContent = "🐭";
   cat.textContent = "🐱";
+  mouse.textContent = "🐭";
   put(cat, catPos);
   put(mouse, mousePos);
+  button.textContent = "▶ Go";
+  button.classList.remove("reset");
+  button.classList.add("primary");
   drawGutter();
   setTimeout(() => { cat.classList.remove("arrive"); mouse.classList.remove("arrive"); }, 600);
 }
 
 async function runProgram() {
   running = true;
-  button.disabled = true;
+  button.disabled = newButton.disabled = true;
   editor.readOnly = true;
   setResult("Running your program…");
   cat.classList.remove("arrive");
   mouse.classList.remove("arrive");
+  const strict = level >= 2;        // falling off the edge, and only catching the mouse at the end
   const rows = editor.value.split("\n").map((text, index) => ({ text: text.trim(), index })).filter(r => r.text);
   let { x, y } = catPos;
-  const validDirs = ["left", "right", "up", "down"];
+  let passedMouse = false;
 
   for (const { text, index } of rows) {
-    const [dirRaw, stepsStr] = text.split(/\s+/);
-    const dir = (dirRaw || "").toLowerCase();
-    const count = parseInt(stepsStr, 10);
+    let words = text.split(/\s+/).map(w => w.toLowerCase());
+    const jumping = level >= 4 && words[0] === "jump";
+    if (jumping) words = words.slice(1);
+    const dir = words[0] || "";
+    const count = parseInt(words[1], 10);
 
-    if (!validDirs.includes(dir) || isNaN(count)) {
+    if (!Object.hasOwn(DIRS, dir) || isNaN(count)) {
       drawGutter(-1, index);
       cat.textContent = "😵";
-      setResult(`Line ${index + 1}: “${text}” isn’t a command. Try left, right, up or down and a number.`, "error");
+      setResult(`Line ${index + 1}: “${text}” isn’t a command. ${level >= 4
+        ? "Try left, right, up or down and a number, or jump with a direction and a number, like jump right 2."
+        : "Try left, right, up or down and a number."}`, "error");
+      await sleep(1200);
+      await mouseEscape();
+      return;
+    }
+    if (jumping && count > MAX_JUMP) {
+      drawGutter(-1, index);
+      cat.textContent = "😵";
+      setResult(`Line ${index + 1}: the cat can only jump up to ${MAX_JUMP} squares at a time.`, "error");
       await sleep(1200);
       await mouseEscape();
       return;
     }
     drawGutter(index);
+    const [dx, dy] = DIRS[dir];
+
+    if (jumping) {
+      // Squares the jump passes over, and the one it lands on.
+      const path = Array.from({ length: count }, (_, t) => ({ x: x + dx * (t + 1), y: y + dy * (t + 1) }));
+      const hedge = path.findIndex(p => inside(p.x, p.y) && walls.has(p.y * gridSize + p.x));
+      const out = path.findIndex(p => !inside(p.x, p.y));
+      if (hedge >= 0 && (out < 0 || hedge < out)) {
+        // Too tall: the cat runs up to the hedge and bumps into it.
+        for (let t = 0; t < hedge; t++) {
+          x = path[t].x; y = path[t].y;
+          put(cat, { x, y });
+          setSteps(steps + 1);
+          await sleep(160);
+        }
+        drawGutter(-1, index);
+        cat.textContent = "😵";
+        setResult(hedge === count - 1 ? "Ouch! The cat jumped right into a hedge and stopped."
+          : "Ouch! That hedge is too tall to jump over. The cat bumped into it and stopped.", "error");
+        await sleep(1200);
+        await mouseEscape();
+        return;
+      }
+      const landing = path[count - 1];
+      await hop(landing, count);
+      if (path.slice(0, -1).some(p => p.x === mousePos.x && p.y === mousePos.y)) passedMouse = true;
+      if (out >= 0) {
+        cat.classList.add("gone");
+        drawGutter(-1, index);
+        setResult("Oh no! The cat jumped out of the garden!", "error");
+        await sleep(1000);
+        await mouseEscape();
+        return;
+      }
+      x = landing.x; y = landing.y;
+      setSteps(steps + count);
+      getCell(x, y).classList.add("trail");
+      if (logs.has(y * gridSize + x)) {
+        drawGutter(-1, index);
+        cat.textContent = "🙀";
+        setResult("Oops! The cat landed on a log, tripped and stopped.", "error");
+        await sleep(1200);
+        await mouseEscape();
+        return;
+      }
+      continue;
+    }
 
     for (let i = 0; i < count; i++) {
-      if (dir === "left") x = Math.max(0, x - 1);
-      if (dir === "right") x = Math.min(gridSize - 1, x + 1);
-      if (dir === "up") y = Math.max(0, y - 1);
-      if (dir === "down") y = Math.min(gridSize - 1, y + 1);
+      const nx = x + dx, ny = y + dy;
+      if (!inside(nx, ny)) {
+        if (!strict) { await sleep(160); continue; }       // level 1: the fence stops the cat
+        put(cat, { x: nx, y: ny });                         // level 2+: off she goes
+        await sleep(250);
+        cat.classList.add("gone");
+        drawGutter(-1, index);
+        setResult("Oh no! The cat fell out of the garden!", "error");
+        await sleep(1000);
+        await mouseEscape();
+        return;
+      }
+      if (level >= 4 && logs.has(ny * gridSize + nx)) {
+        drawGutter(-1, index);
+        cat.textContent = "🙀";
+        setResult("Oops! The cat tripped over a log and stopped. Try jumping over it.", "error");
+        await sleep(1200);
+        await mouseEscape();
+        return;
+      }
+      if (level >= 3 && walls.has(ny * gridSize + nx)) {
+        drawGutter(-1, index);
+        cat.textContent = "😵";
+        setResult("Ouch! The cat bumped into a hedge and stopped.", "error");
+        await sleep(1200);
+        await mouseEscape();
+        return;
+      }
+      x = nx; y = ny;
       put(cat, { x, y });
       setSteps(steps + 1);
       getCell(x, y).classList.add("trail");
       await sleep(160);
 
       if (x === mousePos.x && y === mousePos.y) {
-        mouse.textContent = "🎉";
-        mouse.classList.add("caught");
-        cat.textContent = "😸";
-        setResult("🎉 You win! You caught the mouse!", "win");
-        drawGutter();
-        finish();
-        Hunt.win();
-        return;
+        if (!strict) { await caught(); return; }
+        passedMouse = true;
+        mouse.classList.remove("dodge");
+        void mouse.offsetWidth;
+        mouse.classList.add("dodge");
       }
     }
   }
   drawGutter();
+  if (strict && x === mousePos.x && y === mousePos.y) { await caught(); return; }
   cat.textContent = "😿";
-  setResult("The cat goes hungry.", "lose");
+  setResult(passedMouse ? "The cat ran right past the mouse! It has to stop on the mouse’s square."
+    : "The cat goes hungry.", "lose");
   await sleep(900);
   await mouseEscape();
 }
 
+// The cat leaps `count` squares in one arc.
+async function hop(to, count) {
+  const d = Math.min(0.7, 0.2 + 0.1 * count);
+  cat.style.transitionDuration = `${d}s, ${d}s, .3s, .3s`;
+  cat.style.setProperty("--hop", `${d}s`);
+  cat.classList.remove("hop");
+  void cat.offsetWidth;
+  cat.classList.add("hop");
+  put(cat, to);
+  await sleep(d * 1000 + 120);
+  cat.classList.remove("hop");
+  cat.style.transitionDuration = "";
+}
+
+async function caught() {
+  mouse.textContent = "🎉";
+  mouse.classList.remove("dodge");
+  mouse.classList.add("caught");
+  cat.textContent = "😸";
+  setResult("🎉 You win! You caught the mouse!", "win");
+  drawGutter();
+  finish();
+  Hunt.win();
+}
+
 async function mouseEscape() {
-  const directions = [{ dx: -1, dy: 0 }, { dx: 1, dy: 0 }, { dx: 0, dy: -1 }, { dx: 0, dy: 1 }];
-  const dir = directions[Math.floor(Math.random() * directions.length)];
-  let { x, y } = mousePos;
+  // Run in a straight line to the edge if no hedge is in the way, otherwise just scamper off.
+  const clear = Object.values(DIRS).filter(([dx, dy]) => {
+    for (let x = mousePos.x + dx, y = mousePos.y + dy; inside(x, y); x += dx, y += dy) {
+      if (walls.has(y * gridSize + x)) return false;
+    }
+    return true;
+  });
   mouse.classList.add("run");
-  while (x >= 0 && x < gridSize && y >= 0 && y < gridSize) {
-    x += dir.dx;
-    y += dir.dy;
-    put(mouse, { x, y });
-    await sleep(110);
+  if (clear.length) {
+    const [dx, dy] = clear[Math.floor(Math.random() * clear.length)];
+    let { x, y } = mousePos;
+    while (inside(x, y)) {
+      x += dx;
+      y += dy;
+      put(mouse, { x, y });
+      await sleep(110);
+    }
+  } else {
+    await sleep(300);
   }
   mouse.classList.add("gone");
   statusEl.textContent += " 🐭 ran away!";
@@ -326,25 +601,24 @@ async function mouseEscape() {
 function finish() {
   running = false;
   finished = true;
-  button.disabled = false;
+  button.disabled = newButton.disabled = false;
   editor.readOnly = false;
-  button.textContent = "↻ New game";
+  button.textContent = "↻ Try again";
   button.classList.replace("primary", "reset");
 }
 
 function newGame() {
-  placeCharacters();
-  button.textContent = "▶ Go";
-  button.classList.replace("reset", "primary");
+  placeCharacters(true);
   editor.value = "";
   drawGutter();
 }
 
 button.addEventListener("click", () => {
   if (running) return;
-  if (finished) newGame();
+  if (finished) placeCharacters(false);      // same garden, and the program stays
   else runProgram();
 });
+newButton.addEventListener("click", () => { if (!running) newGame(); });
 editor.addEventListener("keydown", event => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !running && !finished) {
     event.preventDefault();
@@ -362,23 +636,40 @@ document.querySelectorAll("[data-add]").forEach(chip => chip.addEventListener("c
   editor.scrollTop = editor.scrollHeight;
   drawGutter();
 }));
+function remember(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
+}
 sizeSelect.addEventListener("change", () => {
-  try { localStorage.setItem("cat-mouse-size", sizeSelect.value); } catch {}
+  if (running) { sizeSelect.value = gridSize; return; }
+  remember("cat-mouse-size", sizeSelect.value);
   gridSize = Number(sizeSelect.value);
   buildGrid();
+  newGame();
+});
+levelSelect.addEventListener("change", () => {
+  if (running) { levelSelect.value = level; return; }
+  level = Number(levelSelect.value);
+  remember("cat-mouse-level", level);
   newGame();
 });
 
 Hunt.start(station => {
   gridSize = 12;
+  level = 1;
   if (Hunt.embedded) {
-    // In a hunt every team plays the same garden size, set by the hunt file.
+    // In a hunt every team plays the same garden, set by the hunt file.
     gridSize = Hunt.option(station, "size", 16);
-    sizeSelect.hidden = true;
+    level = Math.min(4, Math.max(1, Number(Hunt.option(station, "level", 1)) || 1));
+    sizeSelect.hidden = levelSelect.hidden = true;
   } else {
-    try { gridSize = Number(localStorage.getItem("cat-mouse-size")) || 12; } catch {}
+    try {
+      gridSize = Number(localStorage.getItem("cat-mouse-size")) || 12;
+      level = Number(localStorage.getItem("cat-mouse-level")) || 1;
+    } catch {}
     if (![8, 12, 16].includes(gridSize)) gridSize = 12;
+    if (![1, 2, 3, 4].includes(level)) level = 1;
     sizeSelect.value = gridSize;
+    levelSelect.value = level;
   }
   buildGrid();
   newGame();

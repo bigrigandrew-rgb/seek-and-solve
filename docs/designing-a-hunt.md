@@ -69,7 +69,7 @@ Tips:
 | `color-bars` | A quick warm-up; younger kids | 1 min | none |
 | `guess-number` | Discovering binary search | 2–5 min | `max` (100), `tries` (6) |
 | `terminal` | "Hacker" feel; reading carefully | 3 min | `files`: extra decoy files `{name: text}` |
-| `cat-mouse` | First taste of programming | 3–5 min | `size` (16) |
+| `cat-mouse` | First taste of programming | 3–5 min | `size` (16), `level` (1; 2 = no fence and must stop on the mouse, 3 = hedge maze, 4 = jumping over logs) |
 | `typing-zap` | Typing practice | 1–2 min | `seconds` (60) |
 | `fox-hunt` | Logic puzzle; the hardest one | 5–15 min | `size` (8 in a hunt; 6 is gentler), `attack` (false; true = stepping on a fox ends the game) |
 | `star-lights` | Logic puzzle on a triangle "tree" | 5–15 min | `level`: `starter`, `easy` (hunt default), `medium`, `hard`, `expert` |
