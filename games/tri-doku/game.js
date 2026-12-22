@@ -22,11 +22,34 @@ const progress = document.querySelector("#progress");
 const status = document.querySelector("#status");
 const notesButton = document.querySelector("#notes");
 const undoButton = document.querySelector("#undo");
+const tapButton = document.querySelector("#tapmode");
 const showPeers = document.querySelector("#show-peers");
 
 let storageKey = "tri-doku-v1";
 let level, board, puzzle, values, notes, tiles, selected = 0;
 let notesMode = false;
+let tapMode = true;             // tap a triangle 1-4 times quickly to enter that number
+const TAP_WINDOW = 500;         // ms between taps that still count as one run
+const TAP_SETTLE = 300;         // ms after the last tap before the number shows
+let tapRun = { cell: -1, count: 0, time: 0, committed: true, hadValue: false };
+let tapTimer = 0;
+
+// Put the counted taps on the board now (also called early if the player does something else).
+function flushTap() {
+  if (!tapTimer) return;
+  clearTimeout(tapTimer);
+  tapTimer = 0;
+  const { cell, count, committed, hadValue } = tapRun;
+  if (selected !== cell) select(cell);
+  tapRun.committed = true;
+  // One tap on a triangle that already has a number blanks it instead of playing a 1.
+  enter(count === 5 || (count === 1 && hadValue) ? 0 : count, { set: true, merge: committed });
+}
+function cancelTap() {
+  clearTimeout(tapTimer);
+  tapTimer = 0;
+  tapRun = { cell: -1, count: 0, time: 0, committed: true, hadValue: false };
+}
 let history = [];
 let checked = false;
 
@@ -89,7 +112,7 @@ function buildBoard() {
       role: "gridcell", tabindex: index === selected ? 0 : -1, "data-cell": index
     }, layer);
     el("polygon", { points: pts.map(p => p.map(fmt).join(",")).join(" ") }, g);
-    const value = el("text", { class: "value", x: fmt(cx), y: fmt(cy + (cell.up ? 0.05 : -0.03)), "aria-hidden": "true" }, g);
+    const value = el("text", { class: "value", x: fmt(cx), y: fmt(cy + (cell.up ? -0.02 : 0.04)), "aria-hidden": "true" }, g);
     const noteEls = NOTE_SPOTS[cell.up ? "up" : "down"].map(([dx, dy]) =>
       el("text", { class: "note", x: fmt(cx + dx), y: fmt(cy + dy), "aria-hidden": "true" }, g));
     tiles.push({ g, value, noteEls, label: `Row ${cell.r + 1}, triangle ${cell.j + 1}, pointing ${cell.up ? "up" : "down"}` });
@@ -141,6 +164,7 @@ function render() {
   progress.textContent = `${filled} / ${values.length} filled`;
   undoButton.disabled = history.length === 0;
   notesButton.setAttribute("aria-pressed", String(notesMode));
+  tapButton.setAttribute("aria-pressed", String(tapMode));
   if (win) {
     message("Solved! Every block and every line checks out.", "win");
     Hunt.win();
@@ -151,11 +175,14 @@ function render() {
       ? `${wrong.size} ${wrong.size === 1 ? "number is" : "numbers are"} not right yet, shown in red.`
       : `No mistakes so far. ${values.length - filled} triangles to go.`, wrong.size ? "error" : "");
   } else {
-    message(notesMode ? "Notes are on: numbers go in small, as reminders." : "Tap a triangle, then a number.");
+    message(notesMode ? "Notes are on: numbers go in small, as reminders."
+      : tapMode ? "Tap a triangle 1 to 4 times, quickly, for that number."
+      : "Tap a triangle, then a number.");
   }
 }
 
 function start(nextLevel, saved = null) {
+  cancelTap();
   level = nextLevel;
   levelSelect.value = level;
   const { k, keep } = LEVELS[level];
@@ -187,7 +214,10 @@ function select(cell, focus = false) {
 }
 
 // digit 0 erases.
-function enter(digit) {
+// In tap mode, `set` places the digit instead of toggling it, and `merge` replaces the
+// previous undo step so one run of taps is a single undo.
+function enter(digit, { set = false, merge = false } = {}) {
+  if (!set) flushTap();
   const cell = selected;
   if (puzzle.givens[cell]) {
     message("That number was given. Pick an empty triangle.");
@@ -202,11 +232,11 @@ function enter(digit) {
     values[cell] = 0;
     notes[cell] = 0;
   } else {
-    values[cell] = values[cell] === digit ? 0 : digit;
+    values[cell] = !set && values[cell] === digit ? 0 : digit;
     // A placed number is no longer possible for the triangles it rules out.
     if (values[cell]) for (const p of board.peers[cell]) notes[p] &= ~(1 << digit);
   }
-  history.push(before);
+  if (!(merge && history.length)) history.push(before);   // merged taps keep the first step
   checked = false;
   render();
   saveGame();
@@ -214,7 +244,19 @@ function enter(digit) {
 
 svg.addEventListener("click", event => {
   const tile = event.target.closest(".tile");
-  if (tile) select(Number(tile.dataset.cell));
+  if (!tile) return;
+  const cell = Number(tile.dataset.cell);
+  if (cell !== tapRun.cell) flushTap();
+  select(cell);
+  if (!tapMode || notesMode || puzzle.givens[cell]) return;
+  // Count quick taps on the same triangle: 1, 2, 3, 4, then erase. The number is shown once
+  // the taps pause, so a double tap never flashes a 1 first.
+  const now = Date.now();
+  const again = tapRun.cell === cell && now - tapRun.time < TAP_WINDOW;
+  tapRun = { cell, count: again ? tapRun.count % 5 + 1 : 1, time: now, committed: again && tapRun.committed,
+    hadValue: again ? tapRun.hadValue : Boolean(values[cell]) };
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(flushTap, TAP_SETTLE);
 });
 svg.addEventListener("keydown", event => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -238,6 +280,7 @@ document.addEventListener("keydown", event => {
   if (/^[1-4]$/.test(event.key)) enter(Number(event.key));
   else if (["0", "Backspace", "Delete"].includes(event.key)) enter(0);
   else if (event.key.toLowerCase() === "n") { notesMode = !notesMode; render(); }
+  else if (event.key.toLowerCase() === "t") { flushTap(); tapMode = !tapMode; cancelTap(); render(); }
   else return;
   event.preventDefault();
 });
@@ -245,7 +288,9 @@ document.querySelectorAll(".digit").forEach(button => {
   button.addEventListener("click", () => enter(Number(button.dataset.digit)));
 });
 notesButton.addEventListener("click", () => { notesMode = !notesMode; render(); });
+tapButton.addEventListener("click", () => { flushTap(); tapMode = !tapMode; cancelTap(); render(); });
 undoButton.addEventListener("click", () => {
+  flushTap();
   const last = history.pop();
   if (!last) return;
   ({ values, notes } = last);

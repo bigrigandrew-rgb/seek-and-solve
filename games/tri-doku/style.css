@@ -1,7 +1,7 @@
 /* Page layout, bar, buttons and the how-to drawer come from ../common/frame.css. */
 :root { --entry: #1d5fa8; --green: #1f5a3c; --red: #a3262a; }
 .stage .tools { flex-wrap: wrap; }
-.stage #notes[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
+.stage #notes[aria-pressed="true"], .stage #tapmode[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
 .pad { display: flex; flex: 1 0 100%; gap: 4px; max-width: none; }
 .stage .digit { flex: 1; min-width: 0; font-size: 1.15rem; padding-inline: 0; }
 .control { display: flex; align-items: center; gap: 7px; font-size: .875rem; cursor: pointer; }
