@@ -19,18 +19,15 @@
 .status { color: #d6e4d6; }
 .status[data-message="error"] { color: #ffb3a8; }
 .status[data-message="win"] { color: #ffe58a; }
-.stage .tools > .modes { flex: 2 1 0; max-width: 260px; }
-.modes { display: flex; gap: 4px; border-radius: 12px; padding: 3px; background: #0004; }
-.stage .modes .mode { flex: 1; min-height: 36px; padding-inline: 6px; white-space: nowrap; background: transparent; border-color: transparent; color: #fbf6e4; box-shadow: none; }
-.stage .modes .mode[aria-pressed="true"] { background: var(--card); color: var(--ink); }
-.control { display: flex; align-items: center; gap: 7px; font-size: .875rem; cursor: pointer; }
+.stage .tools > .control { display: flex; align-items: center; gap: 7px; font-size: .875rem; cursor: pointer; }
 input { accent-color: var(--green); width: 16px; height: 16px; margin: 0; }
 .drawer .control { border-top: 1px solid var(--line); padding-top: 15px; }
 
 /* Board */
-.tile { cursor: pointer; outline: none; }
+.tile { cursor: pointer; outline: none; -webkit-touch-callout: none; }
 .tile polygon { stroke: #26403522; stroke-width: .03; transition: filter .12s; }
 @media (hover: hover) { .tile:hover polygon { filter: brightness(.9); } }
+.tile.pressing polygon { filter: brightness(.8); }
 .tile:focus-visible polygon { stroke: #10241a; stroke-width: .09; }
 .tile text { pointer-events: none; text-anchor: middle; dominant-baseline: central; fill: #23372d; }
 .tile .symbol { font: 700 .5px system-ui, sans-serif; }

@@ -26,14 +26,12 @@ const levelSelect = document.querySelector("#level");
 const progress = document.querySelector("#progress");
 const status = document.querySelector("#status");
 const showIds = document.querySelector("#show-ids");
-const starMode = document.querySelector("#star-mode");
-const emptyMode = document.querySelector("#empty-mode");
 const undoButton = document.querySelector("#undo");
 
 let storageKey = "star-lights-v1";
 let level, puzzle, board, marks, tiles, clueEls, lane, activeCell = 0, pinnedBand = null;
 let history = [];
-let mode = "star";
+const LONG_PRESS = 420;   // ms to hold a triangle to light a star
 
 for (const [id, { label }] of Object.entries(LEVELS)) levelSelect.append(new Option(label, id));
 
@@ -278,15 +276,8 @@ function render(check = false) {
       message(`No mistakes so far. Light ${left} more ${left === 1 ? "star" : "stars"}.`);
     }
   } else {
-    message(mode === "star" ? "Tap a triangle to light or remove a star." : "Tap a triangle to cross it out or remove its mark.");
+    message("Tap a triangle to cross it out. Press and hold (or right-click) to light a star.");
   }
-}
-
-function setMode(next) {
-  mode = next;
-  starMode.setAttribute("aria-pressed", String(mode === "star"));
-  emptyMode.setAttribute("aria-pressed", String(mode === "empty"));
-  render();
 }
 
 function start(nextLevel, saved = null) {
@@ -302,7 +293,7 @@ function start(nextLevel, saved = null) {
   activeCell = 0;
   pinnedBand = null;
   buildBoard();
-  setMode("star");
+  render();
   saveGame();
 }
 
@@ -327,12 +318,52 @@ function selectCell(cell, focus = false) {
   if (focus) tiles[cell].g.focus();
 }
 
+// Tap = cross out. Press and hold (touch or mouse) or right-click = star.
+let press = null;          // { tile, x, y, timer } while a finger or mouse button is down
+let lastLongPress = 0;
+function endPress() {
+  if (!press) return;
+  clearTimeout(press.timer);
+  press.tile.classList.remove("pressing");
+  press = null;
+}
+svg.addEventListener("pointerdown", event => {
+  const tile = event.target.closest(".tile");
+  if (!tile || (event.pointerType === "mouse" && event.button !== 0)) return;
+  endPress();
+  tile.classList.add("pressing");
+  press = {
+    tile, x: event.clientX, y: event.clientY,
+    timer: setTimeout(() => {
+      const cell = Number(tile.dataset.cell);
+      lastLongPress = Date.now();
+      endPress();
+      selectCell(cell);
+      edit(cell, "star");
+      navigator.vibrate?.(15);
+    }, LONG_PRESS)
+  };
+});
+svg.addEventListener("pointermove", event => {
+  if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) endPress();
+});
+for (const type of ["pointerup", "pointercancel", "pointerleave"]) svg.addEventListener(type, endPress);
+svg.addEventListener("contextmenu", event => {
+  const tile = event.target.closest(".tile");
+  if (!tile) return;
+  event.preventDefault();                                     // also stops the long-press menu on touch
+  if (Date.now() - lastLongPress < 900) return;               // the long press already lit a star
+  const cell = Number(tile.dataset.cell);
+  selectCell(cell);
+  edit(cell, "star");
+});
 svg.addEventListener("click", event => {
   const tile = event.target.closest(".tile");
   if (tile) {
+    if (Date.now() - lastLongPress < 600) return;             // the click that ends a long press
     const cell = Number(tile.dataset.cell);
     selectCell(cell);
-    edit(cell, mode);
+    edit(cell, "empty");
     return;
   }
   const clue = event.target.closest(".clue");
@@ -373,21 +404,22 @@ svg.addEventListener("keydown", event => {
     if (target) selectCell(target[0] * target[0] + target[1], true);
   } else if ((event.key === " " || event.key === "Enter") && !event.repeat) {
     event.preventDefault();
-    edit(cell, mode);
+    edit(cell, "empty");
   } else if (event.key.toLowerCase() === "x" && !event.repeat) {
     event.preventDefault();
     edit(cell, "empty");
+  } else if ((event.key.toLowerCase() === "s" || event.key.toLowerCase() === "f") && !event.repeat) {
+    event.preventDefault();
+    edit(cell, "star");
   }
 });
 
-starMode.addEventListener("click", () => setMode("star"));
-emptyMode.addEventListener("click", () => setMode("empty"));
 undoButton.addEventListener("click", () => {
   const last = history.pop();
   if (!last) return;
   marks[last.cell] = last.previous;
   render();
-  if (undoButton.disabled) starMode.focus();
+  if (undoButton.disabled) tiles[activeCell].g.focus();
   saveGame();
 });
 document.querySelector("#check").addEventListener("click", () => render(true));

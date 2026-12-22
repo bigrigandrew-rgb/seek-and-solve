@@ -24,13 +24,9 @@
     </div>
     <div class="info">
       <span id="progress" class="pill"></span>
-      <p id="status" class="status" role="status">Tap a triangle to light a star.</p>
+      <p id="status" class="status" role="status">Tap to cross a triangle out. Press and hold to light a star.</p>
     </div>
     <div class="tools">
-      <div class="modes" role="group" aria-label="Tile action">
-        <button class="mode" id="star-mode" aria-pressed="true"><span aria-hidden="true">★</span> Star</button>
-        <button class="mode" id="empty-mode" aria-pressed="false"><span aria-hidden="true">×</span> Empty</button>
-      </div>
       <button id="undo" disabled>↶ Undo</button>
       <button id="check">Check</button>
       <button id="new-board" class="primary">New puzzle</button>
@@ -46,10 +42,10 @@
       <li>A number outside the tree tells how many stars are in the <strong>line of triangles</strong>
         it points into. Lines run three ways: across, and along each slanted side.
         Tap a number to light up its line.</li>
-      <li>Use <strong>Empty</strong> to cross out triangles. Tap again in the same mode to remove a mark.</li>
+      <li><strong>Tap</strong> a triangle to cross it out. <strong>Press and hold</strong> it (or <strong>right-click</strong>) to light a star there. Do the same again to remove a mark.</li>
     </ul>
     <label class="control"><input type="checkbox" id="show-ids"> Show region numbers</label>
-    <p class="keys">Arrow keys move, Space places with the selected mode, X marks a triangle empty.</p>
+    <p class="keys">Arrow keys move. Space or X crosses a triangle out, S lights a star.</p>
   </aside>
 </div>
 <script src="../common/game.js"></script>
