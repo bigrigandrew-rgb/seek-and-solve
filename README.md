@@ -24,7 +24,7 @@ It runs on Chromebooks, phones and any web host.
 | 💻 | **Terminal Puzzle**: a fake computer that only knows `ls` and `cat` | Command lines |
 | 🐱 | **Cat and Mouse**: program the cat with `right 3`, `down 2` | First programming |
 | ⚡ | **Typing Zap**: zap falling words, with Science and Bible word levels | Typing |
-| 🦊 | **Animal Grid**: one animal per row, column and color region, with no two touching | Logic |
+| 🦊 | **Fox Hunt**: find one fox per row, column and color region, with no two touching | Logic |
 | 🌟 | **Star Lights**: one star per color region on a triangle tree; edge numbers count the stars in each line | Logic |
 | 🔺 | **Tri-doku**: Sudoku on a triangle; 1–4 in every block, no repeats three in a row along any line | Logic and number sense |
 | ❄️ | **Snowflake Jump**: hop snowflakes off the tree until the last one lands on top as the star | Planning ahead |

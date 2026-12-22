@@ -3,85 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f4e9">
-<title>Animal Grid</title>
+<meta name="theme-color" content="#1d4a34">
+<title>Fox Hunt</title>
+<link rel="stylesheet" href="../common/frame.css">
 <style>
-  :root {
-    color-scheme: light;
-    --paper: #f6f4e9;
-    --card: #fffdf5;
-    --ink: #203b31;
-    --muted: #4e6257;
-    --line: #d9ded0;
-    --green: #245341;
-    font: 16px/1.5 system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    color: var(--ink);
-    background: radial-gradient(ellipse at top, #e7eddb, transparent 580px), var(--paper);
-  }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 42px 24px 34px; }
-  header { display: flex; align-items: center; gap: 15px; margin-bottom: 22px; }
-  .brand-icon {
-    display: grid; place-items: center; width: 54px; aspect-ratio: 1;
-    border-radius: 16px; background: var(--green); font-size: 27px;
-  }
-  h1, h2 { font-family: Georgia, serif; font-weight: 600; margin: 0; line-height: 1.1; }
-  h1 { font-size: clamp(2rem, 6vw, 2.8rem); letter-spacing: -.05em; }
-  h2 { font-size: 1.45rem; letter-spacing: -.025em; }
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; align-items: start; }
-  .card { border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
-  .play { padding: clamp(10px, 3vw, 22px); box-shadow: 0 12px 25px #243c2e0b; }
-  .guide { padding: 20px; }
-  .toolbar, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .toolbar { margin-bottom: 12px; }
-  .actions { margin-top: 12px; }
-  .progress { margin-left: auto; font-size: .9rem; font-weight: 700; white-space: nowrap; }
-  button, select {
-    font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line);
-    font-size: .875rem; font-weight: 650; border-radius: 9px; min-height: 42px;
-    padding: 7px 11px;
-  }
-  button, select, .control { cursor: pointer; }
-  button:hover, select:hover { border-color: var(--green); }
-  button:focus-visible, select:focus-visible, input:focus-visible {
-    outline: 3px solid #2e806a; outline-offset: 2px;
-  }
-  button:disabled { cursor: default; opacity: .55; }
-  .primary, .mode[aria-pressed="true"] {
-    background: var(--green); color: #fff; border-color: var(--green);
-  }
-  .primary:hover { background: #173f30; }
-  .modes { display: inline-flex; gap: 4px; border-radius: 12px; padding: 3px; background: #e9eee3; }
-  .mode { min-height: 36px; border-color: transparent; background: transparent; }
-  .check { margin-left: auto; }
-  .control { display: flex; align-items: center; gap: 7px; font-size: .875rem; }
-  input { accent-color: var(--green); width: 16px; height: 16px; margin: 0; }
+  :root { --bar: #1d4a34; --bar-ink: #fff4e0; --accent: #e8761e; --green: #245341; }
+  /* The board is a square that fits inside whatever space the frame leaves (cq units come from .board-wrap). */
   .grid {
-    --size: 12;
-    display: grid; gap: 0; border: 3px solid var(--ink); border-radius: 9px;
-    overflow: hidden; background: var(--ink); touch-action: manipulation;
+    --size: 12; --cell: calc(min(100cqw, 100cqh) / var(--size));
+    position: absolute; left: 50%; top: 50%; width: min(100cqw, 100cqh); aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    display: grid; grid-template-rows: repeat(var(--size), minmax(0, 1fr)); gap: 0;
+    border: 3px solid var(--ink); border-radius: 9px; overflow: hidden; background: var(--ink);
+    touch-action: manipulation; box-shadow: 0 8px 24px #1d4a3433;
   }
   .grid-row > div { min-width: 0; }
-  .grid-row { display: grid; grid-template-columns: repeat(var(--size), minmax(0, 1fr)); }
-  .tile {
+  .grid-row { display: grid; grid-template-columns: repeat(var(--size), minmax(0, 1fr)); min-height: 0; }
+  .grid-row > div { display: flex; }
+  .stage .tile {
     --top: 0px; --left: 0px;
-    display: grid; place-items: center; position: relative;
-    width: 100%; min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 0;
+    display: grid; place-items: center; position: relative; flex: 1;
+    width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; cursor: pointer;
     background: var(--tile); color: #23372d;
-    font: 700 clamp(.75rem, 2.8vw, 1.3rem)/1 system-ui, sans-serif;
-    isolation: isolate;
-    user-select: none;
+    font: 700 calc(var(--cell) * .45)/1 system-ui, sans-serif;
+    isolation: isolate; user-select: none;
   }
+  .stage .tile:active { transform: none; }
   .tile::before, .tile::after { content: ""; position: absolute; pointer-events: none; }
   .tile::before { inset: 0; border-top: var(--top) solid #283e33; border-left: var(--left) solid #283e33; }
   .tile::after { inset: 0; border-top: 1px solid #263c3428; border-left: 1px solid #263c3428; }
   @media (hover: hover) { .tile:hover { filter: brightness(.92); } }
   .tile:focus-visible { outline: 2px solid #172b22; outline-offset: -3px; z-index: 2; }
   .tile[data-state="auto"] { color: #23372d88; }
-  .tile[data-state="animal"] { font-size: clamp(.8rem, 3.2vw, 1.6rem); }
+  .tile[data-state="animal"] { font-size: calc(var(--cell) * .62); }
   .tile[data-conflict="true"] .symbol { border-radius: 5px; outline: 2px solid #9a2624; background: #fff0eb; }
   .region-id { font-size: .65em; font-variant-numeric: tabular-nums; }
   .tile .region-id { display: none; }
@@ -90,75 +44,92 @@
   .grid.show-ids .tile[data-state="empty"] .region-id,
   .grid.show-ids .tile[data-state="animal"] .region-id {
     position: absolute; bottom: 2px; right: 2px; display: inline;
-    color: #23372d; font-size: clamp(.42rem, 1.2vw, .61rem);
+    color: #23372d; font-size: max(8px, calc(var(--cell) * .24));
     background: var(--tile); padding: 0 1px; border-radius: 2px;
   }
-  .status { color: var(--muted); font-size: .875rem; margin: 10px 0 0; min-height: 1.5em; }
-  .status[data-message="error"] { color: #952724; }
-  .status[data-message="win"] { color: #1a6241; font-weight: 750; }
-  .guide ul { margin: 13px 0 18px; padding-left: 20px; color: var(--muted); font-size: .925rem; }
-  .guide li + li { margin-top: 8px; }
-  .guide .control { border-top: 1px solid var(--line); padding-top: 15px; }
-  .keys { color: var(--muted); font-size: .8rem; margin: 12px 0 0; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  @media (max-width: 730px) {
-    .wrap { max-width: 600px; padding: 19px 10px 26px; }
-    header { margin: 0 6px 14px; }
-    .brand-icon { width: 44px; border-radius: 12px; font-size: 22px; }
-    .layout { grid-template-columns: 1fr; gap: 12px; }
-    .guide { padding: 16px; }
+  .stage .tile[data-caught="true"] { outline: 3px solid #c0392b; outline-offset: -3px; z-index: 2; animation: shake .4s; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  .over { position: absolute; inset: 0; z-index: 6; display: grid; place-items: end center; padding-bottom: 6%; pointer-events: none; }
+  .over[hidden] { display: none; }
+  .over-card {
+    pointer-events: auto; text-align: center; padding: 14px 22px 18px; border-radius: 18px; max-width: 90%;
+    background: var(--card); border: 2px solid #c0392b; box-shadow: 0 10px 30px #0006;
   }
-  @media (max-width: 365px) {
-    .wrap { padding-inline: 6px; }
-    .play { padding: 7px; }
-    button, select { padding-inline: 7px; }
-    .toolbar, .actions { gap: 5px; }
-  }
+  .over-card h2 { margin: 0; font: 600 1.5rem/1.1 Georgia, serif; color: #8e2a1f; }
+  .over-card p { margin: 6px 0 0; color: var(--muted); }
+  .over-card .over-fox { font-size: 2.4rem; line-height: 1; margin: 0; }
+  .over-buttons { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+  @media (prefers-reduced-motion: reduce) { .stage .tile[data-caught="true"] { animation: none; } }
+  .paw { display: block; width: calc(var(--cell) * .58); height: calc(var(--cell) * .58); fill: #6f7b75; opacity: .75; }
+  .stage .tile.pressing { filter: brightness(.82); }
+  .tile { -webkit-touch-callout: none; -webkit-user-select: none; }
+  .control { display: flex; align-items: center; gap: 7px; font-size: .875rem; cursor: pointer; }
+  input { accent-color: var(--green); width: 16px; height: 16px; margin: 0; }
+  .drawer .control { border-top: 1px solid var(--line); padding-top: 15px; }
 </style>
 </head>
 <body>
-<main class="wrap">
-  <header>
-    <span class="brand-icon" aria-hidden="true">🦊</span>
-    <h1>Animal Grid</h1>
+<div class="app">
+  <header class="bar">
+    <a href="../index.html" data-home aria-label="All games" title="All games">◀</a>
+    <div class="brand"><span class="icon" aria-hidden="true">🦊</span><span>Fox Hunt</span></div>
+    <span class="spacer"></span>
+    <label for="size" class="sr-only">Forest size</label>
+    <select id="size">
+      <option value="6">6 × 6 forest</option>
+      <option value="8">8 × 8 forest</option>
+      <option value="10">10 × 10 forest</option>
+      <option value="12" selected>12 × 12 forest</option>
+    </select>
+    <button class="round" data-help aria-expanded="false" aria-controls="guide" aria-label="How to play" title="How to play">?</button>
   </header>
-  <div class="layout">
-    <section class="card play" aria-label="Play Animal Grid">
-      <div class="toolbar">
-        <label for="size" class="sr-only">Board size</label>
-        <select id="size">
-          <option value="6">6 × 6</option>
-          <option value="8">8 × 8</option>
-          <option value="10">10 × 10</option>
-          <option value="12" selected>12 × 12</option>
-        </select>
-        <button id="new-board" class="primary">New puzzle</button>
-        <span id="progress" class="progress"></span>
-      </div>
-      <div id="board" class="grid" role="grid" aria-label="Puzzle board" aria-describedby="rules"></div>
-      <div class="actions">
-        <div class="modes" role="group" aria-label="Tile action">
-          <button class="mode" id="animal-mode" aria-pressed="true"><span aria-hidden="true">🦊</span> Animal</button>
-          <button class="mode" id="empty-mode" aria-pressed="false"><span aria-hidden="true">×</span> Empty</button>
+  <main class="stage square" aria-label="Play Fox Hunt">
+    <div class="board-wrap">
+      <div id="board" class="grid" role="grid" aria-label="Forest board" aria-describedby="rules"></div>
+      <div id="over" class="over" role="alertdialog" aria-labelledby="over-title" hidden>
+        <div class="over-card">
+          <p class="over-fox" aria-hidden="true">🦊</p>
+          <h2 id="over-title">You ran into a fox!</h2>
+          <p>Game over. Careful where you step!</p>
+          <div class="over-buttons">
+            <button id="retry">Try again</button>
+            <button id="over-new" class="primary">New forest</button>
+          </div>
         </div>
-        <button id="undo" disabled>Undo</button>
-        <button id="check" class="check">Check</button>
       </div>
-      <p id="status" class="status" role="status">Tap a tile to place an animal.</p>
-    </section>
-    <aside class="card guide">
-      <h2>How to play</h2>
-      <ul id="rules">
-        <li>Place one animal in each row, column, and color region.</li>
-        <li>Animals can’t touch, even diagonally. The eight surrounding tiles are marked with dots.</li>
-        <li>Use <strong>Empty</strong> to cross out tiles. Tap a tile again in the same mode to remove your mark.</li>
-      </ul>
-      <label class="control"><input type="checkbox" id="show-ids"> Show region numbers</label>
-      <p class="keys">Use arrow keys to move, Space to use the selected mode, or X to mark a tile empty.</p>
-    </aside>
-  </div>
-</main>
+    </div>
+    <div class="info">
+      <span id="progress" class="pill"></span>
+      <p id="status" class="status" role="status">Tap a tile to step on it. Careful! Press and hold to mark a fox.</p>
+    </div>
+    <div class="tools">
+      <button id="undo" disabled>↶ Undo</button>
+      <button id="check">Check</button>
+      <button id="new-board" class="primary">New forest</button>
+    </div>
+  </main>
+  <div class="scrim"></div>
+  <aside class="drawer" id="guide" aria-label="How to play">
+    <button class="close" data-help-close aria-label="Close">✕</button>
+    <h2>How to play</h2>
+    <ul id="rules">
+      <li>Hunt for all the foxes hiding in the forest! Every fox has his own territory.</li>
+      <li><strong>Walk carefully.</strong> You have to make your way through the whole forest without touching a fox.
+        Step on a tile where a fox is hiding and it’s <strong>game over</strong>!</li>
+      <li>Only <strong>one fox</strong> can live on each <strong>lane</strong> (row), each <strong>aisle</strong> (column)
+        and each <strong>patch of woods</strong> (color).</li>
+      <li>Foxes are shy. <strong>No two foxes can be neighbors</strong>, not even corner to corner.
+        The tiles around a fox get a dot because they’re too close.</li>
+      <li><strong>Tap</strong> a tile to step on it. If it’s safe you leave a paw print. When you’re sure a fox is
+        hiding somewhere, <strong>press and hold</strong> (or <strong>right-click</strong>) to mark him, and don’t step there.
+        Do the same again to take a mark back.</li>
+    </ul>
+    <label class="control"><input type="checkbox" id="show-ids"> Show region numbers</label>
+    <p class="keys">Arrow keys move. Space or X steps on a tile, F marks a fox.</p>
+  </aside>
+</div>
 <script src="../common/game.js"></script>
+<script src="../common/frame.js"></script>
 <script>
 "use strict";
 function shuffle(items) {
@@ -243,7 +214,7 @@ function growRegions(size, animals, edges, near, lastOnly = false) {
   return regions;
 }
 
-function countSolutions(regions, size, near) {
+function countSolutions(regions, size, near, capture = null) {
   const groups = Array.from({ length: 3 * size }, () => []);
   const memberships = regions.map((color, cell) => {
     const groupIds = [Math.floor(cell / size), size + cell % size, 2 * size + color];
@@ -256,9 +227,11 @@ function countSolutions(regions, size, near) {
   const exclusions = memberships.map((ids, cell) =>
     [...new Set([...ids.flatMap(id => groups[id]), ...near[cell]])]);
   let solutions = 0;
+  const picked = [];
   function search(left) {
     if (!left) {
       solutions++;
+      if (capture && solutions === 1) capture.push(...picked);
       return;
     }
     let best = -1;
@@ -279,7 +252,9 @@ function countSolutions(regions, size, near) {
           for (const id of memberships[other]) available[id]--;
         }
       }
+      picked.push(cell);
       search(left - 1);
+      picked.pop();
       if (solutions === 2) return;
       for (const other of exclusions[cell]) {
         if (--blocked[other] === 0) {
@@ -353,18 +328,26 @@ const regionColors = [
   ["Periwinkle", "#b9b9f2"], ["Terracotta", "#d99784"], ["Slate", "#b8c9ce"]
 ];
 const sizes = [6, 8, 10, 12];
-let storageKey = "animal-grid-v1";
+let storageKey = "fox-hunt-v1";
 const board = document.querySelector("#board");
 const sizeSelect = document.querySelector("#size");
 const progress = document.querySelector("#progress");
 const status = document.querySelector("#status");
 const showIds = document.querySelector("#show-ids");
-const animalMode = document.querySelector("#animal-mode");
-const emptyMode = document.querySelector("#empty-mode");
 const undoButton = document.querySelector("#undo");
+const over = document.querySelector("#over");
+const retryButton = document.querySelector("#retry");
 let size, puzzle, marks, tiles, activeCell;
+let lost = null;   // the cell of the fox you stepped on, or null while the hunt goes on
 let history = [];
-let mode = "animal";
+// The mark left on a tile with no fox: a grey paw print ("a fox passed through, but didn't stay").
+const PAW = `<svg class="paw" viewBox="0 0 24 24" aria-hidden="true"><g>
+  <ellipse cx="4.9" cy="11.2" rx="2.1" ry="2.9" transform="rotate(-22 4.9 11.2)"/>
+  <ellipse cx="9.2" cy="5.9" rx="2.2" ry="3.1" transform="rotate(-8 9.2 5.9)"/>
+  <ellipse cx="14.8" cy="5.9" rx="2.2" ry="3.1" transform="rotate(8 14.8 5.9)"/>
+  <ellipse cx="19.1" cy="11.2" rx="2.1" ry="2.9" transform="rotate(22 19.1 11.2)"/>
+  <path d="M12 11.2c-3.3 0-6.3 3.6-6.3 6.5 0 2.1 1.7 3 3.4 3 1.1 0 1.9-.6 2.9-.6s1.8.6 2.9.6c1.7 0 3.4-.9 3.4-3 0-2.9-3-6.5-6.3-6.5z"/></g></svg>`;
+const LONG_PRESS = 420;   // ms to hold a tile to place a fox
 
 function loadGame() {
   try {
@@ -426,7 +409,7 @@ function buildBoard() {
       button.append(symbol, regionId);
       slot.append(button);
       line.append(slot);
-      tiles.push({ button, symbol, label: `Row ${row + 1}, column ${col + 1}, ${regionColors[color][0]}, region ${color + 1}` });
+      tiles.push({ button, symbol, label: `Lane ${row + 1}, aisle ${col + 1}, ${regionColors[color][0]}, region ${color + 1}` });
     }
     board.append(line);
   }
@@ -442,9 +425,9 @@ function inspectBoard() {
     if (mark !== "animal") return;
     animals.push(cell);
     const groups = [
-      ["row", Math.floor(cell / size)],
-      ["column", cell % size],
-      ["color region", puzzle.regions[cell]]
+      ["lane", Math.floor(cell / size)],
+      ["aisle", cell % size],
+      ["patch of woods", puzzle.regions[cell]]
     ];
     for (const [kind, value] of groups) {
       const key = kind + value;
@@ -459,7 +442,7 @@ function inspectBoard() {
     for (const neighbor of puzzle.near[cell]) {
       auto.add(neighbor);
       if (marks[neighbor] === "animal") {
-        broken.add("touching animals");
+        broken.add("touching foxes");
         conflicts.add(cell);
         conflicts.add(neighbor);
       }
@@ -470,43 +453,44 @@ function inspectBoard() {
 
 function render(check = false) {
   const { count, auto, conflicts, broken } = inspectBoard();
-  const icons = { animal: "🦊", empty: "×", auto: "·", blank: "" };
-  const labels = { animal: "animal", empty: "marked empty", auto: "cleared by a nearby animal", blank: "unmarked" };
-  const win = count === size && !conflicts.size;
+  const icons = { animal: "🦊", empty: PAW, auto: "·", blank: "" };
+  const labels = { animal: "fox", empty: "marked empty", auto: "too close to a fox", blank: "unmarked" };
+  const win = lost === null && count === size && !conflicts.size;
   for (const [cell, tile] of tiles.entries()) {
-    const state = marks[cell] === "blank" && auto.has(cell) ? "auto" : marks[cell];
+    // After a loss only the fox you stepped on is shown (the rest of the forest stays a mystery).
+    const state = lost === cell ? "animal" : marks[cell] === "blank" && auto.has(cell) ? "auto" : marks[cell];
     const conflict = check && conflicts.has(cell);
     tile.button.dataset.state = state;
+    tile.button.dataset.caught = String(lost === cell);
     tile.button.dataset.conflict = String(conflict);
-    tile.symbol.textContent = icons[state];
+    if (tile.icon !== state) {
+      tile.icon = state;
+      if (state === "empty") tile.symbol.innerHTML = icons.empty;
+      else tile.symbol.textContent = icons[state];
+    }
     tile.button.setAttribute("aria-label", `${tile.label}, ${labels[state]}${conflict ? ", conflict" : ""}`);
   }
-  progress.textContent = `${count} / ${size} animals`;
+  progress.textContent = `${count} / ${size} foxes`;
   board.classList.toggle("show-ids", showIds.checked);
   undoButton.disabled = history.length === 0;
-  if (win) {
-    message("Puzzle solved!", "win");
+  if (lost !== null) {
+    message("Game over: you ran into a fox!", "error");
+  } else if (win) {
+    message("You found every fox! The forest is safe.", "win");
     Hunt.win();
   }
   else if (check && conflicts.size) {
-    const duplicate = ["row", "column", "color region"].filter(kind => broken.has(kind));
+    const duplicate = ["lane", "aisle", "patch of woods"].filter(kind => broken.has(kind));
     const problems = [];
-    if (duplicate.length) problems.push(`Some animals share a ${duplicate.join(" or ")}.`);
-    if (broken.has("touching animals")) problems.push("Some animals are touching.");
+    if (duplicate.length) problems.push(`Some foxes share a ${duplicate.join(" or ")}.`);
+    if (broken.has("touching foxes")) problems.push("Some foxes are too close together.");
     message(problems.join(" "), "error");
   } else if (check) {
     const left = size - count;
-    message(`No conflicts so far. Place ${left} more ${left === 1 ? "animal" : "animals"}.`);
+    message(`No trouble so far. ${left} more ${left === 1 ? "fox is" : "foxes are"} still hiding.`);
   } else {
-    message(mode === "animal" ? "Tap a tile to place or remove an animal." : "Tap a tile to mark it empty or remove its mark.");
+    message("Tap a tile to step on it. Careful! Press and hold (or right-click) to mark a fox.");
   }
-}
-
-function setMode(next) {
-  mode = next;
-  animalMode.setAttribute("aria-pressed", String(mode === "animal"));
-  emptyMode.setAttribute("aria-pressed", String(mode === "empty"));
-  render();
 }
 
 function start(nextSize, saved = null) {
@@ -516,14 +500,49 @@ function start(nextSize, saved = null) {
     regions: saved.regions,
     near: saved.regions.map((_, cell) => neighbors(cell, size, true))
   } : makePuzzle(size);
+  // Where the foxes really are. A saved game only keeps the colors, so work it out again.
+  if (saved) {
+    puzzle.animals = [];
+    countSolutions(puzzle.regions, size, puzzle.near, puzzle.animals);
+  }
+  puzzle.foxes = new Set(puzzle.animals);
+  lost = null;
+  over.hidden = true;
   marks = saved ? saved.marks : Array(size * size).fill("blank");
   history = [];
   buildBoard();
-  setMode("animal");
+  render();
   saveGame();
 }
 
+// Stepping on a tile marks it safe, unless a fox is hiding there.
+function step(cell) {
+  if (lost !== null) return;
+  if (marks[cell] !== "empty" && puzzle.foxes.has(cell)) { gameOver(cell); return; }
+  edit(cell, "empty");
+}
+
+function gameOver(cell) {
+  lost = cell;
+  endPress();
+  render();
+  navigator.vibrate?.([60, 40, 60]);
+  over.hidden = false;
+  retryButton.focus();
+}
+
+function tryAgain() {
+  marks = Array(size * size).fill("blank");
+  history = [];
+  lost = null;
+  over.hidden = true;
+  render();
+  saveGame();
+  tiles[activeCell].button.focus();
+}
+
 function edit(cell, action) {
+  if (lost !== null) return;
   const previous = marks[cell];
   history.push({ cell, previous });
   marks[cell] = previous === action ? "blank" : action;
@@ -538,12 +557,51 @@ function selectCell(cell, focus = false) {
   if (focus) tiles[cell].button.focus();
 }
 
+// Tap = cross out. Press and hold (touch or mouse) or right-click = fox.
+let press = null;          // { button, x, y, timer } while a finger or mouse button is down
+let lastLongPress = 0;
+function endPress() {
+  if (!press) return;
+  clearTimeout(press.timer);
+  press.button.classList.remove("pressing");
+  press = null;
+}
+board.addEventListener("pointerdown", event => {
+  const button = event.target.closest(".tile");
+  if (!button || lost !== null || (event.pointerType === "mouse" && event.button !== 0)) return;
+  endPress();
+  button.classList.add("pressing");
+  press = {
+    button, x: event.clientX, y: event.clientY,
+    timer: setTimeout(() => {
+      const cell = Number(button.dataset.cell);
+      lastLongPress = Date.now();
+      endPress();
+      selectCell(cell);
+      edit(cell, "animal");
+      navigator.vibrate?.(15);
+    }, LONG_PRESS)
+  };
+});
+board.addEventListener("pointermove", event => {
+  if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) endPress();
+});
+for (const type of ["pointerup", "pointercancel", "pointerleave"]) board.addEventListener(type, endPress);
 board.addEventListener("click", event => {
   const button = event.target.closest(".tile");
-  if (!button) return;
+  if (!button || Date.now() - lastLongPress < 600) return;   // the click that ends a long press
   const cell = Number(button.dataset.cell);
   selectCell(cell);
-  edit(cell, mode);
+  step(cell);
+});
+board.addEventListener("contextmenu", event => {
+  const button = event.target.closest(".tile");
+  if (!button) return;
+  event.preventDefault();                                     // also stops the long-press menu on touch
+  if (Date.now() - lastLongPress < 900) return;               // the long press already placed a fox
+  const cell = Number(button.dataset.cell);
+  selectCell(cell);
+  edit(cell, "animal");
 });
 board.addEventListener("keydown", event => {
   const button = event.target.closest(".tile");
@@ -560,21 +618,25 @@ board.addEventListener("keydown", event => {
     selectCell(y * size + x, true);
   } else if (event.key.toLowerCase() === "x" && !event.repeat) {
     event.preventDefault();
-    edit(cell, "empty");
+    step(cell);
+  } else if (event.key.toLowerCase() === "f" && !event.repeat) {
+    event.preventDefault();
+    edit(cell, "animal");
   }
 });
 
-animalMode.addEventListener("click", () => setMode("animal"));
-emptyMode.addEventListener("click", () => setMode("empty"));
 undoButton.addEventListener("click", () => {
+  if (lost !== null) return;
   const last = history.pop();
   if (!last) return;
   marks[last.cell] = last.previous;
   render();
-  if (undoButton.disabled) animalMode.focus();
+  if (undoButton.disabled) tiles[activeCell].button.focus();
   saveGame();
 });
 document.querySelector("#check").addEventListener("click", () => render(true));
+retryButton.addEventListener("click", tryAgain);
+document.querySelector("#over-new").addEventListener("click", () => start(size));
 document.querySelector("#new-board").addEventListener("click", () => start(size));
 sizeSelect.addEventListener("change", () => start(Number(sizeSelect.value)));
 showIds.addEventListener("change", () => {

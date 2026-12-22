@@ -38,8 +38,8 @@ window.GAME_CATALOG = [
     "blurb": "Type the falling words before they hit the ground."
   },
   {
-    "id": "animal-grid", "title": "Animal Grid", "emoji": "🦊", "hunt": true, "reveal": "overlay",
-    "blurb": "One animal in every row, column and color, and no two can touch."
+    "id": "fox-hunt", "title": "Fox Hunt", "emoji": "🦊", "hunt": true, "reveal": "overlay",
+    "blurb": "Hunt the foxes hiding in the forest: one per lane, aisle and patch of woods, and no two can be neighbors."
   },
   {
     "id": "star-lights", "title": "Star Lights", "emoji": "🌟", "hunt": true, "reveal": "overlay",

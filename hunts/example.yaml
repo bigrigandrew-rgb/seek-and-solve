@@ -85,8 +85,8 @@ stations:
       Look inside the cabinet on the far right
       in the art room for your next clue.
 
-  - name: animals
-    game: animal-grid
+  - name: foxes
+    game: fox-hunt
     password: secret light
     hidden_at: Under the teacher's desk
     clue: |

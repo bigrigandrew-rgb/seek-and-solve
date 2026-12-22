@@ -43,7 +43,9 @@ For board games, `games/snowflake-jump/index.html` is the template. Link `../com
 level picker, a `data-help` button), the `.board-wrap` with your `<svg>` or canvas (it gets all the
 remaining space), `.info` (progress pill and status message) and `.tools` (buttons). The How-to-play
 text lives in the `.drawer`. Controls sit under the board in portrait and on the sides in landscape.
-Retheme with the `--bar`, `--accent` and `--frame-bg` variables. A page with a `data-home` link
+For a square board (`games/fox-hunt/`), add `square` to `<main class="stage square">` and make the board a
+square `position: absolute` box sized `min(100cqw, 100cqh)`; in landscape the controls then get their own
+columns beside it instead of floating over corners. Retheme with the `--bar`, `--accent` and `--frame-bg` variables. A page with a `data-home` link
 doesn't get the floating "All games" chip, and the link hides itself inside a hunt.
 
 ## 3. Add it to the catalog
