@@ -97,6 +97,16 @@ stations:
     options:
       size: 6
 
+  - name: window
+    game: stained-glass
+    password: shining
+    hidden_at: On the window sill in the hallway
+    clue: |
+      Where the daylight comes pouring in,
+      check the sill, and you just might win.
+    options:
+      level: easy
+
 finale:
   title: You win! Congratulations!
   hidden_at: Give the link to teams once they have all the passwords

@@ -75,6 +75,7 @@ Tips:
 | `star-lights` | Logic puzzle on a triangle "tree" | 5–15 min | `level`: `starter`, `easy` (hunt default), `medium`, `hard`, `expert` |
 | `tri-doku` | Sudoku-style number logic on triangles | 5–15 min | `level`: `starter`, `easy` (hunt default), `medium`, `hard`, `expert` |
 | `snowflake-jump` | Planning ahead, peg-solitaire style; has a Hint button | 3–10 min | `level`: `starter`, `easy`, `medium` (hunt default), `hard`, `expert`, `full` |
+| `stained-glass` | Four-color logic on a nativity window; has a Hint button | 5–10 min | `level`: `easy` (hunt default), `medium`, `hard` |
 | `image-diff` | Using a photo editor | 5–10 min | `photo`, `caption`, `strength` (10) |
 | `hidden-image` | Using a photo editor | 3–5 min | none |
 

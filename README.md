@@ -28,6 +28,7 @@ It runs on Chromebooks, phones and any web host.
 | 🌟 | **Star Lights**: one star per color region on a triangle tree; edge numbers count the stars in each line | Logic |
 | 🔺 | **Tri-doku**: Sudoku on a triangle; 1–4 in every block, no repeats three in a row along any line | Logic and number sense |
 | ❄️ | **Snowflake Jump**: hop snowflakes off the tree until the last one lands on top as the star | Planning ahead |
+| ⛪ | **Stained Glass**: color a nativity window in four colors, with no touching panes alike | Logic and elimination |
 | 🐪 | **Joseph in Egypt**: a text adventure through Genesis 37–50 | Reading and precise typing |
 
 Open `games/index.html` in a browser to play them all. Joseph in Egypt is free play only; the

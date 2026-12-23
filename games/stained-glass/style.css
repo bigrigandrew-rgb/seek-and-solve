@@ -1,0 +1,45 @@
+/* Page layout, bar, buttons and the how-to drawer come from ../common/frame.css. */
+:root { --bar: #1b2145; --accent: #e0a412; }
+
+/* The window */
+.stone { fill: none; stroke: #8d8577; stroke-width: 3.4; }
+.pane { cursor: pointer; outline: none; }
+.pane .glass { fill: #e9e6da; fill-rule: evenodd; stroke: #26232b; stroke-width: .8; stroke-linejoin: round;
+  transition: fill .25s; }
+@media (hover: hover) { .pane:hover .glass { filter: brightness(1.12); } }
+.pane.given { cursor: default; }
+.pane.given:hover .glass { filter: none; }
+.symbol { fill: #fff; stroke: #0006; stroke-width: .25; pointer-events: none; }
+.ring { fill: none; stroke: #fff; stroke-width: .45; pointer-events: none; }
+.marks { pointer-events: none; }
+.marks path { fill: none; fill-rule: evenodd; stroke-linejoin: round; }
+.marks .clash { stroke: #fff; stroke-width: 1.3; stroke-dasharray: 2.4 1.6; animation: clash .9s linear infinite; }
+.marks .focus { stroke: #111; stroke-width: 1.7; }
+.marks .focus + .focus { stroke: #fff3b0; stroke-width: .8; }
+.marks .hint { stroke: #fff3b0; stroke-width: 1.8; animation: blink .6s ease-in-out 4 alternate; }
+@keyframes clash { to { stroke-dashoffset: -8; } }
+@keyframes blink { from { stroke-opacity: .2; } }
+
+/* A finished window takes on the colors of the picture, and the light comes through. */
+#board .light { opacity: 0; pointer-events: none; mix-blend-mode: soft-light; transition: opacity 2s 1s; }
+#board.won .pane { cursor: default; }
+#board.won .pane .glass { transition: fill 1.4s; filter: none; }
+#board.won .symbol, #board.won .ring { opacity: 0; transition: opacity .8s; }
+#board.won .light { opacity: 1; animation: shine 4s ease-in-out 3s infinite; }
+@keyframes shine { 50% { opacity: .55; } }
+
+/* Color buttons */
+#palette { display: flex; gap: 8px; }
+.stage #palette button { width: 46px; min-height: 46px; padding: 0; border-radius: 50%; border: 3px solid #26232b; }
+.stage #palette button[aria-checked="true"] { outline: 3px solid var(--bar); outline-offset: 2px; transform: scale(1.08); }
+#palette svg { width: 22px; height: 22px; vertical-align: middle; }
+.info { flex-wrap: wrap; }
+#palette { flex-basis: 100%; justify-content: center; padding: 3px 0; }
+
+@media (orientation: landscape) and (min-width: 640px) {
+  .info { flex-wrap: nowrap; }
+  #palette { flex-basis: auto; flex-wrap: wrap; justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marks .clash, .marks .hint, #board.won .light { animation: none; }
+}

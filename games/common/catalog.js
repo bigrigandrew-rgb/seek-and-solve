@@ -27,6 +27,10 @@ window.GAME_CATALOG = [
     "blurb": "Clear the snow off the tree: hop snowflakes until the last one lands on top and becomes the star."
   },
   {
+    "id": "stained-glass", "title": "Stained Glass", "emoji": "⛪", "hunt": true, "reveal": "overlay",
+    "blurb": "Color a nativity window with four colors, so that no two touching panes match."
+  },
+  {
     "id": "joseph-adventure", "title": "Joseph in Egypt", "emoji": "🐪", "hunt": false, "reveal": null,
     "blurb": "A text adventure through the story of Joseph. Type your way out of the pit."
   },

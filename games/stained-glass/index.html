@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b2145">
+<title>Stained Glass</title>
+<link rel="stylesheet" href="../common/frame.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a href="../index.html" data-home aria-label="All games" title="All games">◀</a>
+    <div class="brand"><span class="icon" aria-hidden="true">⛪</span><span>Stained Glass</span></div>
+    <span class="spacer"></span>
+    <label for="level" class="sr-only">Level</label>
+    <select id="level"></select>
+    <button class="round" data-help aria-expanded="false" aria-controls="guide" aria-label="How to play" title="How to play">?</button>
+  </header>
+  <main class="stage square" aria-label="Play Stained Glass">
+    <div class="board-wrap">
+      <svg id="board" role="group" aria-label="Nativity window" aria-describedby="rules"></svg>
+    </div>
+    <div class="info">
+      <div id="palette" role="radiogroup" aria-label="Glass color"></div>
+      <span id="progress" class="pill"></span>
+      <p id="status" class="status" role="status"></p>
+    </div>
+    <div class="tools">
+      <button id="undo" disabled>↶ Undo</button>
+      <button id="restart" disabled>Start over</button>
+      <button id="hint">💡 Hint</button>
+      <button id="new-board" class="primary">New puzzle</button>
+    </div>
+  </main>
+  <div class="scrim"></div>
+  <aside class="drawer" id="guide" aria-label="How to play">
+    <button class="close" data-help-close aria-label="Close">✕</button>
+    <h2>How to play</h2>
+    <ul id="rules">
+      <li>Fill every pane of the window with one of <strong>four colors</strong>.</li>
+      <li>Two panes that <strong>share a side</strong> can’t be the same color.
+        Panes that only meet at a corner can.</li>
+      <li><strong>Pick a color</strong>, then tap panes to paint them. Tap a pane again to clear it.</li>
+      <li>Panes with a <strong>ringed shape</strong> were set by the glassmaker and can’t be changed.</li>
+      <li>Look for a pane that already touches <strong>three colors</strong>: only the fourth fits.</li>
+      <li>On Hard, look for two touching panes that can only be the <strong>same two colors</strong>.
+        Between them they use both, so a pane touching both can’t be either one.</li>
+      <li>Finish the window to see the light shine through!</li>
+    </ul>
+    <p class="keys">Keys 1 to 4 pick a color. Arrow keys move between panes. Enter or Space paints.</p>
+  </aside>
+</div>
+<script src="../common/game.js"></script>
+<script src="../common/frame.js"></script>
+<script src="window.js"></script>
+<script src="puzzle.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
