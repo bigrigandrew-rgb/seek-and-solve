@@ -68,4 +68,6 @@ Add an entry to `games/common/catalog.js`:
 | `image` | hides the clue and password in pictures made by `tools/build.py`, passed as `station.secret.images` | `image-diff`, `hidden-image` |
 | (`hunt: false`) | can't be a station; the game is free play only | `joseph-adventure` |
 
-The game then shows up in the game menu and can be used in hunt files.
+The game then shows up in the game menu and can be used in hunt files. Add `"tab": "misc"` to list it
+on the menu's Misc tab, for activities that mostly make sense as hunt stations. The menu keeps the
+catalog's order.

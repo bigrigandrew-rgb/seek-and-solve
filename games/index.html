@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Seek &amp; Solve</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧩</text></svg>">
+  <link rel="manifest" href="common/manifest.webmanifest">
+  <meta name="theme-color" content="#f3efe4">
   <link rel="stylesheet" href="common/menu.css">
 </head>
 <body>
@@ -13,14 +15,19 @@
       <h1><span>Seek &amp; Solve</span></h1>
       <p>Learning games and puzzles for curious minds. Each one practices a skill, and most can be a station in a QR-code treasure hunt.</p>
       <p class="verse">“Seek, and ye shall find.” (Matthew 7:7)</p>
+      <button class="install" id="install" type="button" hidden>Install app</button>
     </header>
-    <ul class="games" id="games"></ul>
+    <nav class="tabs">
+      <a href="#games" data-tab="games">Games</a>
+      <a href="#misc" data-tab="misc">Misc</a>
+    </nav>
+    <ul class="games" id="games-list"></ul>
     <footer><!-- links added when published --></footer>
   </main>
 
   <script src="common/catalog.js"></script>
   <script>
-    const list = document.getElementById("games");
+    const list = document.getElementById("games-list");
     for (const game of window.GAME_CATALOG) {
       const item = document.createElement("li");
       const link = document.createElement("a");
@@ -36,9 +43,44 @@
         tag.textContent = "Hunt station";
         link.append(tag);
       }
+      item.dataset.tab = game.tab || "games";
       item.append(link);
       list.append(item);
     }
+
+    // The tab lives in the address, so going back from a game returns to it.
+    function showTab() {
+      const tab = location.hash === "#misc" ? "misc" : "games";
+      for (const item of list.children) item.hidden = item.dataset.tab !== tab;
+      for (const link of document.querySelectorAll(".tabs a")) {
+        if (link.dataset.tab === tab) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+    }
+    // Switching tabs replaces the history entry, so Back leaves the menu.
+    document.querySelector(".tabs").addEventListener("click", event => {
+      const link = event.target.closest("a");
+      if (!link) return;
+      event.preventDefault();
+      history.replaceState(null, "", link.hash);
+      showTab();
+    });
+    window.addEventListener("hashchange", showTab);
+    showTab();
+
+    // Chrome and Edge fire this when the site can be installed as an app.
+    const install = document.getElementById("install");
+    let installPrompt = null;
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      installPrompt = event;
+      install.hidden = false;
+    });
+    install.addEventListener("click", () => {
+      install.hidden = true;
+      installPrompt.prompt();
+    });
+    window.addEventListener("appinstalled", () => { install.hidden = true; });
   </script>
 </body>
 </html>
