@@ -31,6 +31,10 @@ window.GAME_CATALOG = [
     "blurb": "Color a nativity window with four colors, so that no two touching panes match."
   },
   {
+    "id": "christmas-memory", "title": "Christmas Memory Match", "emoji": "🎄", "hunt": true, "reveal": "overlay",
+    "blurb": "Flip the cards and find every matching pair of Christmas treasures."
+  },
+  {
     "id": "joseph-adventure", "title": "Joseph in Egypt", "emoji": "🐪", "hunt": false, "reveal": null,
     "blurb": "A text adventure through the story of Joseph. Type your way out of the pit."
   },

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Christmas Memory Match</title>
+  <style>
+    :root {
+      --red: #b91c1c;
+      --green: #166534;
+      --cream: #fffaf0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      font-family: system-ui, sans-serif;
+      color: #1f2937;
+      background: linear-gradient(135deg, #fff1f2, #effcf4);
+    }
+    .game {
+      width: min(760px, 96vw);
+      padding: 22px;
+      text-align: center;
+      border: 3px solid #166534;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 12px 32px rgba(22, 101, 52, 0.16);
+    }
+    h1 { margin: 0 0 6px; color: var(--red); }
+    .instructions { margin: 0 0 14px; color: #4b5563; }
+    .score {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(54px, 1fr));
+      gap: 10px;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+    .card {
+      position: relative;
+      aspect-ratio: 1;
+      border: 0;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+      perspective: 800px;
+    }
+    .card-inner {
+      position: absolute;
+      inset: 0;
+      transition: transform 0.45s;
+      transform-style: preserve-3d;
+    }
+    .card.flipped .card-inner { transform: rotateY(180deg); }
+    .face {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      border: 3px solid #d1d5db;
+      border-radius: 12px;
+      backface-visibility: hidden;
+    }
+    .back {
+      color: white;
+      font-size: clamp(1.4rem, 5vw, 2.4rem);
+      background: var(--red);
+      border-color: #991b1b;
+    }
+    .front {
+      font-size: clamp(1.8rem, 8vw, 4rem);
+      background: var(--cream);
+      border-color: var(--green);
+      transform: rotateY(180deg);
+    }
+    .card.matched { cursor: default; }
+    .card.matched .front {
+      background: #dcfce7;
+      border-style: dashed;
+      opacity: 0.82;
+    }
+    #win {
+      min-height: 28px;
+      margin: 14px 0 8px;
+      color: var(--green);
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+    #again {
+      display: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      color: white;
+      font-weight: 700;
+      background: var(--green);
+      cursor: pointer;
+    }
+    @media (max-width: 500px) {
+      .game { padding: 14px; }
+      .board { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <h1>Christmas Memory Match</h1>
+    <p class="instructions">Find all six pairs of holiday treasures!</p>
+    <div class="score">
+      <span>Moves: <b id="moves">0</b></span>
+      <span>Matches: <b id="matches">0</b></span>
+    </div>
+    <div class="board" id="board" aria-label="Memory card board"></div>
+    <div id="win" role="status"></div>
+    <button id="again" type="button">Play Again</button>
+  </main>
+
+  <script src="../common/game.js"></script>
+  <script>
+    const pairs = [
+      ["santa", "Santa", "🎅"],
+      ["ornament", "Ornament", "✨"],
+      ["mistletoe", "Mistletoe", "🌿"],
+      ["cookie", "Cookie", "🍪"],
+      ["gift", "Gift", "🎁"],
+      ["snowman", "Snowman", "☃️"]
+    ];
+    const board = document.getElementById("board");
+    const movesDisplay = document.getElementById("moves");
+    const matchesDisplay = document.getElementById("matches");
+    const winDisplay = document.getElementById("win");
+    const againButton = document.getElementById("again");
+    let firstCard = null;
+    let secondCard = null;
+    let moves = 0;
+    let matches = 0;
+    let locked = false;
+    let won = false;
+
+    function shuffle(items) {
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+    }
+
+    function resetTurn() {
+      firstCard = null;
+      secondCard = null;
+      locked = false;
+    }
+
+    function finishCardMatch(card) {
+      card.classList.add("matched");
+      card.disabled = true;
+    }
+
+    function checkMatch() {
+      if (firstCard.dataset.id === secondCard.dataset.id) {
+        finishCardMatch(firstCard);
+        finishCardMatch(secondCard);
+        matches++;
+        matchesDisplay.textContent = matches;
+        resetTurn();
+        if (matches === pairs.length) {
+          won = true;
+          winDisplay.textContent = `You matched every pair in ${moves} moves!`;
+          againButton.style.display = "inline-block";
+          Hunt.win();
+        }
+        return;
+      }
+      locked = true;
+      setTimeout(() => {
+        firstCard.classList.remove("flipped");
+        secondCard.classList.remove("flipped");
+        resetTurn();
+      }, 900);
+    }
+
+    function flipCard(card) {
+      if (locked || won || card === firstCard || card.classList.contains("matched")) return;
+      card.classList.add("flipped");
+      if (!firstCard) {
+        firstCard = card;
+        return;
+      }
+      secondCard = card;
+      moves++;
+      movesDisplay.textContent = moves;
+      checkMatch();
+    }
+
+    function newGame() {
+      board.innerHTML = "";
+      firstCard = null;
+      secondCard = null;
+      moves = 0;
+      matches = 0;
+      locked = false;
+      won = false;
+      movesDisplay.textContent = "0";
+      matchesDisplay.textContent = "0";
+      winDisplay.textContent = "";
+      againButton.style.display = "none";
+
+      const cards = pairs.flatMap(pair => [
+        { id: pair[0], label: pair[1], icon: pair[2] },
+        { id: pair[0], label: pair[1], icon: pair[2] }
+      ]);
+      shuffle(cards);
+      for (const data of cards) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "card";
+        card.dataset.id = data.id;
+        card.setAttribute("aria-label", `Hidden card, ${data.label}`);
+        card.innerHTML = `
+          <span class="card-inner">
+            <span class="face back" aria-hidden="true">?</span>
+            <span class="face front" aria-hidden="true">${data.icon}</span>
+          </span>`;
+        card.addEventListener("click", () => flipCard(card));
+        board.append(card);
+      }
+    }
+
+    againButton.addEventListener("click", newGame);
+    Hunt.start(() => newGame());
+  </script>
+</body>
+</html>
