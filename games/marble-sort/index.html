@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#263a66">
+<title>Marble Sort</title>
+<link rel="stylesheet" href="../common/frame.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a href="../index.html" data-home aria-label="All games" title="All games">◀</a>
+    <div class="brand"><span class="icon" aria-hidden="true">🔮</span><span>Marble Sort</span></div>
+    <span class="spacer"></span>
+    <label for="level" class="sr-only">Difficulty</label>
+    <select id="level" aria-label="Difficulty">
+      <option value="4">Easy</option>
+      <option value="5" selected>Medium</option>
+      <option value="6">Hard</option>
+    </select>
+    <button class="round" data-help aria-expanded="false" aria-controls="guide" aria-label="How to play" title="How to play">?</button>
+  </header>
+
+  <main class="stage square" aria-label="Marble sorting game">
+    <div class="board-wrap">
+      <div id="board" class="board" role="group" aria-label="Marble tubes"></div>
+    </div>
+    <div class="info">
+      <span id="moves" class="pill">0 moves</span>
+      <p id="status" class="status" role="status"></p>
+    </div>
+    <div class="tools">
+      <button id="undo" type="button" disabled>↶ Undo</button>
+      <button id="restart" type="button" disabled>Start over</button>
+      <button id="hint" type="button">Hint</button>
+      <button id="new-game" class="primary" type="button">New puzzle</button>
+    </div>
+  </main>
+
+  <div class="scrim"></div>
+  <aside class="drawer" id="guide" aria-label="How to play">
+    <button class="close" data-help-close aria-label="Close">✕</button>
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap a tube to select the top marble.</li>
+      <li>Then tap a tube to move it.</li>
+      <li>A marble can only move into an <strong>empty tube</strong> or onto a marble of the <strong>same color</strong>.</li>
+      <li>The whole matching run at the top moves together.</li>
+      <li>Sort every marble by color. A tube may hold no more than four marbles.</li>
+    </ul>
+    <p class="keys">Tip: keep at least one tube empty as a temporary buffer.</p>
+  </aside>
+</div>
+
+<script src="../common/game.js"></script>
+<script src="../common/frame.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const CAPACITY = 4;
+  const palette = [
+    { name: "Red", hex: "#ef4444", shadow: "#a51d2d" },
+    { name: "Gold", hex: "#f6b73c", shadow: "#a86f11" },
+    { name: "Green", hex: "#35a66f", shadow: "#1f6f49" },
+    { name: "Blue", hex: "#3b82d6", shadow: "#24539a" },
+    { name: "Purple", hex: "#9b69ce", shadow: "#613894" },
+    { name: "Pink", hex: "#eb79a9", shadow: "#a94770" },
+    { name: "Teal", hex: "#35b8b0", shadow: "#237873" },
+    { name: "Orange", hex: "#ed8438", shadow: "#9d4d20" }
+  ];
+
+  const board = document.getElementById("board");
+  const movesDisplay = document.getElementById("moves");
+  const status = document.getElementById("status");
+  const undoButton = document.getElementById("undo");
+  const restartButton = document.getElementById("restart");
+  const hintButton = document.getElementById("hint");
+  const newButton = document.getElementById("new-game");
+  const levelSelect = document.getElementById("level");
+
+  let tubes = [];
+  let startingTubes = [];
+  let history = [];
+  let selected = null;
+  let moves = 0;
+  let won = false;
+  let colorCount = 5;
+
+  function cloneTubes(value) {
+    return value.map(tube => tube.slice());
+  }
+
+  function shuffled(items) {
+    const copy = items.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function topRun(tube) {
+    if (!tube.length) return [];
+    const color = tube[tube.length - 1];
+    let start = tube.length - 1;
+    while (start > 0 && tube[start - 1] === color) start--;
+    return tube.slice(start);
+  }
+
+  function canMove(fromIndex, toIndex) {
+    if (won || fromIndex === toIndex) return false;
+    const source = tubes[fromIndex];
+    const target = tubes[toIndex];
+    if (!source.length || target.length >= CAPACITY) return false;
+    if (!target.length) return true;
+    return target[target.length - 1] === source[source.length - 1];
+  }
+
+  function isComplete() {
+    return tubes.every(tube =>
+      tube.length === 0 ||
+      (tube.length === CAPACITY && tube.every(color => color === tube[0]))
+    );
+  }
+
+  function makePuzzle(count) {
+    const solved = [];
+    for (let i = 0; i < count; i++) {
+      solved.push([i, i, i, i]);
+    }
+    solved.push([], []);
+    tubes = cloneTubes(solved);
+
+    let previous = "";
+    for (let step = 0; step < count * 18 + 25; step++) {
+      const options = [];
+      for (let from = 0; from < tubes.length; from++) {
+        for (let to = 0; to < tubes.length; to++) {
+          if (canMove(from, to)) {
+            const key = `${from}-${to}`;
+            if (key !== previous) options.push([from, to]);
+          }
+        }
+      }
+      if (!options.length) break;
+      const [from, to] = shuffled(options)[0];
+      previous = `${to}-${from}`;
+      const run = topRun(tubes[from]);
+      tubes[from].splice(tubes[from].length - run.length, run.length);
+      tubes[to].push(...run);
+    }
+
+    let checks = 0;
+    while (isComplete() && checks++ < 20) {
+      tubes = shuffled(cloneTubes(solved));
+      for (let step = 0; step < count * 12; step++) {
+        const options = [];
+        for (let from = 0; from < tubes.length; from++) {
+          for (let to = 0; to < tubes.length; to++) {
+            if (canMove(from, to)) options.push([from, to]);
+          }
+        }
+        if (!options.length) break;
+        const [from, to] = shuffled(options)[0];
+        const run = topRun(tubes[from]);
+        tubes[from].splice(tubes[from].length - run.length, run.length);
+        tubes[to].push(...run);
+      }
+    }
+  }
+
+  function render() {
+    board.innerHTML = "";
+    board.style.setProperty("--tube-count", tubes.length);
+
+    tubes.forEach((tube, index) => {
+      const tubeButton = document.createElement("button");
+      tubeButton.type = "button";
+      tubeButton.className = "tube";
+      if (index === selected) tubeButton.classList.add("selected");
+      tubeButton.setAttribute("aria-label", tube.length
+        ? `Tube ${index + 1}, ${tube.length} marbles`
+        : `Tube ${index + 1}, empty`);
+      tubeButton.setAttribute("aria-pressed", index === selected ? "true" : "false");
+
+      const well = document.createElement("span");
+      well.className = "well";
+
+      for (let slot = 0; slot < CAPACITY; slot++) {
+        const marbleSlot = document.createElement("span");
+        marbleSlot.className = "marble-slot";
+        const colorIndex = tube[slot];
+        if (colorIndex !== undefined) {
+          const marble = document.createElement("span");
+          marble.className = "marble";
+          const color = palette[colorIndex];
+          marble.style.setProperty("--marble", color.hex);
+          marble.style.setProperty("--marble-shadow", color.shadow);
+          marble.title = color.name;
+          marbleSlot.append(marble);
+        }
+        well.append(marbleSlot);
+      }
+
+      tubeButton.append(well);
+      tubeButton.addEventListener("click", () => chooseTube(index));
+      board.append(tubeButton);
+    });
+
+    movesDisplay.textContent = `${moves} ${moves === 1 ? "move" : "moves"}`;
+    undoButton.disabled = history.length === 0;
+    restartButton.disabled = history.length === 0;
+  }
+
+  function chooseTube(index) {
+    if (won) return;
+    if (selected === null) {
+      if (!tubes[index].length) {
+        setStatus("Choose a tube with marbles.", "error");
+        return;
+      }
+      selected = index;
+      setStatus("Now choose a tube to move into.");
+      render();
+      return;
+    }
+
+    if (selected === index) {
+      selected = null;
+      setStatus("Selection cleared.");
+      render();
+      return;
+    }
+
+    if (!canMove(selected, index)) {
+      setStatus("That tube is full or holds a different color.", "error");
+      return;
+    }
+
+    history.push({ tubes: cloneTubes(tubes), moves, selected });
+    const run = topRun(tubes[selected]);
+    tubes[selected].splice(tubes[selected].length - run.length, run.length);
+    tubes[index].push(...run);
+    moves++;
+    selected = null;
+    setStatus(run.length > 1 ? `Moved ${run.length} marbles together.` : "Marble moved.");
+    render();
+
+    if (isComplete()) finish();
+  }
+
+  function setStatus(message, kind) {
+    status.textContent = message;
+    if (kind) status.dataset.message = kind;
+    else delete status.dataset.message;
+  }
+
+  function finish() {
+    won = true;
+    setStatus("Every tube is sorted!", "win");
+    board.classList.add("won");
+    restartButton.disabled = true;
+    undoButton.disabled = true;
+    Hunt.win();
+  }
+
+  function undo() {
+    if (!history.length || won) return;
+    const previous = history.pop();
+    tubes = cloneTubes(previous.tubes);
+    moves = previous.moves;
+    selected = null;
+    setStatus("Move undone.");
+    render();
+  }
+
+  function restart() {
+    if (!startingTubes.length) return;
+    tubes = cloneTubes(startingTubes);
+    history = [];
+    moves = 0;
+    selected = null;
+    won = false;
+    board.classList.remove("won");
+    setStatus("Start over.");
+    render();
+  }
+
+  function giveHint() {
+    if (won) return;
+
+    for (let from = 0; from < tubes.length; from++) {
+      for (let to = 0; to < tubes.length; to++) {
+        if (!canMove(from, to)) continue;
+        const run = topRun(tubes[from]);
+        if (run.length >= 2 || tubes[to].length === 0) {
+          setStatus(`Try tube ${from + 1} → tube ${to + 1}.`);
+          selected = null;
+          render();
+          const tubeButtons = board.querySelectorAll(".tube");
+          tubeButtons[from].classList.add("hint");
+          tubeButtons[to].classList.add("hint-target");
+          return;
+        }
+      }
+    }
+    setStatus("Look for a matching color or an empty tube.");
+  }
+
+  function newGame() {
+    makePuzzle(colorCount);
+    startingTubes = cloneTubes(tubes);
+    history = [];
+    moves = 0;
+    selected = null;
+    won = false;
+    board.classList.remove("won");
+    setStatus("Sort the marbles by color.");
+    render();
+  }
+
+  undoButton.addEventListener("click", undo);
+  restartButton.addEventListener("click", restart);
+  hintButton.addEventListener("click", giveHint);
+  newButton.addEventListener("click", newGame);
+  levelSelect.addEventListener("change", () => {
+    colorCount = Number(levelSelect.value);
+    newGame();
+  });
+
+  Hunt.start(station => {
+    const requested = Hunt.option(station, "colors", 5);
+    colorCount = Math.max(3, Math.min(8, Number(requested) || 5));
+    levelSelect.value = [4, 5, 6].includes(colorCount) ? String(colorCount) : "";
+    if (!levelSelect.value) {
+      const option = document.createElement("option");
+      option.value = String(colorCount);
+      option.textContent = `${colorCount} colors`;
+      levelSelect.append(option);
+      levelSelect.value = String(colorCount);
+    }
+    newGame();
+  });
+})();
+</script>
+</body>
+</html>

@@ -11,6 +11,10 @@
 //              "image"   - the build hides it inside generated pictures
 window.GAME_CATALOG = [
   {
+    "id": "marble-sort", "title": "Marble Sort", "emoji": "🔮", "hunt": true, "reveal": "overlay",
+    "blurb": "Move colorful marbles between tubes until every tube holds just one color."
+  },
+  {
     "id": "fox-hunt", "title": "Fox Hunt", "emoji": "🦊", "hunt": true, "reveal": "overlay",
     "blurb": "Hunt the foxes hiding in the forest: one per lane, aisle and patch of woods, and no two can be neighbors."
   },

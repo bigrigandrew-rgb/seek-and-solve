@@ -1,0 +1,186 @@
+/* Page layout, bar and how-to drawer come from ../common/frame.css. */
+:root {
+  --bar: #263a66;
+  --accent: #f6b73c;
+  --frame-bg: #edf2fb;
+  --card: #fffdf7;
+  --ink: #26314a;
+  --muted: #647089;
+  --line: #cbd4e6;
+}
+
+.board-wrap {
+  display: grid;
+  place-items: center;
+}
+
+.board {
+  width: min(100cqw, 780px);
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--tube-count), minmax(38px, 82px));
+  align-items: center;
+  justify-content: center;
+  gap: clamp(5px, 1.2cqw, 14px);
+  padding: 18px 8px 8px;
+}
+
+.tube {
+  position: relative;
+  width: 100%;
+  height: min(54cqh, 330px);
+  max-height: 330px;
+  min-height: 180px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  filter: drop-shadow(0 7px 5px #26314a22);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.tube:hover {
+  transform: translateY(-3px);
+  filter: drop-shadow(0 10px 7px #26314a30);
+}
+
+.tube.selected {
+  transform: translateY(-12px);
+  filter: drop-shadow(0 12px 8px #26314a38);
+}
+
+.tube.hint {
+  animation: pulse 0.8s ease-in-out 3;
+}
+
+.tube.hint-target {
+  animation: targetPulse 0.8s ease-in-out 3;
+}
+
+.well {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 72%;
+  height: 88%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px 7px 9px;
+  border: clamp(4px, 0.7cqw, 7px) solid #7c8ba8;
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(90deg, #fff9 0, #fff1 50%, #9caac228 100%);
+  box-shadow:
+    inset 6px 0 8px #fff8,
+    inset -6px 0 8px #52618422;
+}
+
+.tube::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  left: 14%;
+  right: 14%;
+  top: 9%;
+  height: clamp(5px, 0.9cqw, 9px);
+  border: 3px solid #7c8ba8;
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+  background: #edf2fb;
+}
+
+.marble-slot {
+  height: calc(25% - 1px);
+  min-height: 34px;
+  display: grid;
+  place-items: center;
+}
+
+.marble {
+  display: block;
+  width: clamp(38px, 72%, 58px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, #ffffffcc 0 8%, transparent 9%),
+    radial-gradient(circle at 38% 32%, var(--marble) 0 58%, var(--marble-shadow) 92%);
+  border: 2px solid #ffffff55;
+  box-shadow:
+    inset -5px -7px 8px #0002,
+    0 3px 5px #26314a35;
+  transition: transform 0.16s ease;
+}
+
+.tube.selected .marble-slot:last-child .marble {
+  transform: scale(1.08);
+  box-shadow:
+    inset -5px -7px 8px #0002,
+    0 0 0 4px #f6b73c88,
+    0 5px 7px #26314a35;
+}
+
+.board.won .tube {
+  animation: celebrate 0.65s ease-in-out both;
+}
+
+.board.won .tube:nth-child(2n) {
+  animation-delay: 0.08s;
+}
+
+@keyframes pulse {
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes targetPulse {
+  50% { filter: drop-shadow(0 0 12px #f6b73c); }
+}
+
+@keyframes celebrate {
+  50% { transform: translateY(-14px) rotate(-2deg); }
+}
+
+@media (orientation: portrait), (max-width: 639px) {
+  .board {
+    width: 100%;
+    grid-template-columns: repeat(var(--tube-count), minmax(38px, 68px));
+    gap: 4px;
+  }
+  .tube {
+    min-height: 150px;
+  }
+  .well {
+    width: 76%;
+  }
+  .marble-slot {
+    min-height: 28px;
+  }
+  .marble {
+    width: clamp(32px, 74%, 46px);
+  }
+  .stage .tools {
+    gap: 5px;
+  }
+  .stage .tools button {
+    font-size: 0.78rem;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 640px) {
+  .stage.square {
+    grid-template-columns: 150px minmax(280px, 1fr) 170px;
+  }
+  .board {
+    height: 100%;
+  }
+  .tube {
+    height: min(48cqh, 300px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tube, .marble, .board.won .tube { transition: none; animation: none; }
+}
