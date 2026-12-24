@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toy Sort</title>
+  <link rel="stylesheet" href="../common/frame.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a href="../index.html" data-home aria-label="All games" title="All games">◀</a>
+    <div class="brand"><span class="icon" aria-hidden="true">🧸</span><span>Toy Sort</span></div>
+    <span class="spacer"></span>
+    <label for="level" class="sr-only">Difficulty</label>
+    <select id="level" aria-label="Difficulty">
+      <option value="3">Easy</option>
+      <option value="4" selected>Medium</option>
+      <option value="5">Hard</option>
+    </select>
+    <button class="round" data-help aria-expanded="false" aria-controls="guide" aria-label="How to play" title="How to play">?</button>
+  </header>
+
+  <main class="stage" aria-label="Toy sorting game">
+    <div class="board-wrap">
+      <div id="board" class="board">
+        <div id="toy-shelf" class="toy-shelf" aria-label="Toys to sort"></div>
+        <div id="bins" class="bins" aria-label="Toy bins"></div>
+      </div>
+    </div>
+    <div class="info">
+      <span id="progress" class="pill">0 sorted</span>
+      <p id="status" class="status" role="status">Tap a toy, then tap its bin.</p>
+    </div>
+    <div class="tools">
+      <button id="undo" type="button" disabled>↶ Undo</button>
+      <button id="restart" type="button" disabled>Start over</button>
+      <button id="hint" type="button">Hint</button>
+      <button id="new-game" class="primary" type="button">New toys</button>
+    </div>
+  </main>
+
+  <div class="scrim"></div>
+  <aside class="drawer" id="guide" aria-label="How to play">
+    <button class="close" data-help-close aria-label="Close">✕</button>
+    <h2>How to play</h2>
+    <ul>
+      <li>Each bin belongs to one type of toy.</li>
+      <li>Tap a toy, then tap the matching bin.</li>
+      <li>You can also drag a toy straight into a bin.</li>
+      <li>Sort every toy to finish the shelf.</li>
+    </ul>
+  </aside>
+</div>
+
+<script src="../common/game.js"></script>
+<script src="../common/frame.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const categories = [
+    { id: "animals", name: "Animals", emoji: "🐻", color: "#e7a65a", toys: [["🐻","Bear"],["🦊","Fox"],["🐘","Elephant"],["🐢","Turtle"]] },
+    { id: "vehicles", name: "Vehicles", emoji: "🚗", color: "#69a9dc", toys: [["🚗","Car"],["🚒","Fire truck"],["🚂","Train"],["🚁","Heli"]] },
+    { id: "blocks", name: "Blocks", emoji: "🧱", color: "#e56d67", toys: [["🧱","Brick"],["🪀","Yo-yo"],["🔺","Triangle"],["🔷","Diamond"]] },
+    { id: "dolls", name: "Dolls", emoji: "👑", color: "#a77bd4", toys: [["👑","Crown"],["🎀","Ribbon"],["🪆","Nesting doll"],["🧸","Teddy"]] },
+    { id: "play", name: "Play", emoji: "⚽", color: "#65b58a", toys: [["⚽","Ball"],["🎈","Balloon"],["🪁","Kite"],["🎯","Target"]] }
+  ];
+
+  const shelf = document.getElementById("toy-shelf");
+  const binsElement = document.getElementById("bins");
+  const progress = document.getElementById("progress");
+  const status = document.getElementById("status");
+  const undoButton = document.getElementById("undo");
+  const restartButton = document.getElementById("restart");
+  const hintButton = document.getElementById("hint");
+  const newButton = document.getElementById("new-game");
+  const levelSelect = document.getElementById("level");
+
+  let activeCategories = [];
+  let toys = [];
+  let startingToys = [];
+  let history = [];
+  let selected = null;
+  let won = false;
+
+  function shuffled(items) {
+    const copy = items.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function setStatus(message, kind) {
+    status.textContent = message;
+    status.dataset.message = kind || "";
+  }
+
+  function makePuzzle(binCount) {
+    activeCategories = categories.slice(0, binCount);
+    toys = [];
+    activeCategories.forEach(category => {
+      category.toys.forEach(([emoji, name]) => {
+        toys.push({ category: category.id, emoji, name, sorted: false });
+      });
+    });
+    toys = shuffled(toys);
+    startingToys = toys.map(toy => ({ ...toy }));
+    history = [];
+    selected = null;
+    won = false;
+    setStatus("Tap a toy, then tap its bin.");
+    render();
+  }
+
+  function render() {
+    shelf.innerHTML = "";
+    binsElement.innerHTML = "";
+
+    toys.filter(toy => !toy.sorted).forEach((toy, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "toy";
+      if (selected && selected.category === toy.category && selected.name === toy.name) button.classList.add("selected");
+      button.draggable = true;
+      button.dataset.toyIndex = toys.indexOf(toy);
+      button.setAttribute("aria-label", `${toy.name}. ${toy.category} toy`);
+      button.innerHTML = `<span aria-hidden="true">${toy.emoji}</span><small>${toy.name}</small>`;
+      button.addEventListener("click", () => selectToy(toys.indexOf(toy)));
+      button.addEventListener("dragstart", event => {
+        selected = toy;
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", String(toys.indexOf(toy)));
+      });
+      shelf.append(button);
+    });
+
+    activeCategories.forEach(category => {
+      const count = toys.filter(toy => toy.category === category.id && toy.sorted).length;
+      const bin = document.createElement("button");
+      bin.type = "button";
+      bin.className = "bin";
+      bin.style.setProperty("--bin", category.color);
+      bin.dataset.category = category.id;
+      bin.setAttribute("aria-label", `${category.name} bin, ${count} sorted`);
+      bin.innerHTML = `<span class="bin-icon" aria-hidden="true">${category.emoji}</span><strong>${category.name}</strong><span class="bin-count">${count}/${toys.filter(t => t.category === category.id).length}</span>`;
+      bin.addEventListener("click", () => dropSelected(category.id));
+      bin.addEventListener("dragover", event => { event.preventDefault(); bin.classList.add("drag-over"); });
+      bin.addEventListener("dragleave", () => bin.classList.remove("drag-over"));
+      bin.addEventListener("drop", event => {
+        event.preventDefault();
+        bin.classList.remove("drag-over");
+        const index = Number(event.dataTransfer.getData("text/plain"));
+        if (Number.isInteger(index)) {
+          selected = toys[index];
+          dropSelected(category.id);
+        }
+      });
+      binsElement.append(bin);
+    });
+
+    const sorted = toys.filter(toy => toy.sorted).length;
+    progress.textContent = `${sorted} sorted`;
+    undoButton.disabled = history.length === 0;
+    restartButton.disabled = history.length === 0;
+  }
+
+  function selectToy(index) {
+    if (won) return;
+    const toy = toys[index];
+    selected = toy;
+    setStatus(`${toy.name} selected. Now choose a bin.`);
+    render();
+  }
+
+  function dropSelected(categoryId) {
+    if (won || !selected) {
+      setStatus("Choose a toy first.");
+      return;
+    }
+    if (selected.category !== categoryId) {
+      setStatus("That toy belongs in a different bin.", "error");
+      binsElement.querySelector(`[data-category="${categoryId}"]`)?.animate(
+        [{ transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "none" }],
+        { duration: 220, iterations: 2 }
+      );
+      return;
+    }
+
+    history.push(toys.map(toy => ({ ...toy })));
+    selected.sorted = true;
+    setStatus(`Nice! ${selected.name} is in the right bin.`, "win");
+    selected = null;
+    render();
+    if (toys.every(toy => toy.sorted)) finish();
+  }
+
+  function finish() {
+    won = true;
+    setStatus("Shelf complete — great sorting!", "win");
+    shelf.classList.add("complete");
+    if (!Hunt.embedded) {
+      setTimeout(() => {
+        shelf.innerHTML = '<div class="win-card"><span aria-hidden="true">🎉</span><strong>All the toys are sorted!</strong></div>';
+      }, 250);
+    }
+    Hunt.win();
+  }
+
+  undoButton.addEventListener("click", () => {
+    if (!history.length) return;
+    const previous = history.pop();
+    toys = previous;
+    startingToys = startingToys.length ? startingToys : toys.map(toy => ({ ...toy }));
+    selected = null;
+    won = false;
+    setStatus("Last sort undone.");
+    shelf.classList.remove("complete");
+    render();
+  });
+
+  restartButton.addEventListener("click", () => {
+    toys = startingToys.map(toy => ({ ...toy }));
+    history = [];
+    selected = null;
+    won = false;
+    shelf.classList.remove("complete");
+    setStatus("Puzzle restarted.");
+    render();
+  });
+
+  hintButton.addEventListener("click", () => {
+    if (won) return;
+    const unsorted = toys.find(toy => !toy.sorted);
+    if (!unsorted) return;
+    const category = activeCategories.find(item => item.id === unsorted.category);
+    selected = unsorted;
+    setStatus(`Look for the ${category.name.toLowerCase()} bin.`);
+    render();
+  });
+
+  newButton.addEventListener("click", () => makePuzzle(Number(levelSelect.value)));
+  levelSelect.addEventListener("change", () => makePuzzle(Number(levelSelect.value)));
+
+  Hunt.start(station => {
+    const binCount = Hunt.option(station, "bins", 4);
+    levelSelect.value = String([3, 4, 5].includes(binCount) ? binCount : 4);
+    makePuzzle(Number(levelSelect.value));
+  });
+})();
+</script>
+</body>
+</html>

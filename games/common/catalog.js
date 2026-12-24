@@ -11,6 +11,10 @@
 //              "image"   - the build hides it inside generated pictures
 window.GAME_CATALOG = [
   {
+    "id": "toy-sort", "title": "Toy Sort", "emoji": "🧸", "hunt": true, "reveal": "overlay",
+    "blurb": "Sort the toys into the right bins by type."
+  },
+  {
     "id": "marble-sort", "title": "Marble Sort", "emoji": "🔮", "hunt": true, "reveal": "overlay",
     "blurb": "Move colorful marbles between tubes until every tube holds just one color."
   },

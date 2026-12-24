@@ -17,6 +17,7 @@ It runs on Chromebooks, phones and any web host.
 
 | | Game | What it teaches |
 |---|---|---|
+| 🧸 | **Toy Sort**: sort toys into the correct category bins | Sorting and categorizing |
 | 🌈 | **Color Bars**: tap seven shuffled stripes in rainbow order | Sequencing (ROYGBIV) |
 | 🖼️ | **Hidden Message**: two identical-looking photos hide text in their difference | Image layers and blend modes |
 | 🔦 | **Hidden Image**: a "black" picture with a secret in its darkest pixels | Levels and brightness |
