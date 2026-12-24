@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Safari Pals Matching Game</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar" aria-label="Game status">
+      <button class="icon-button" id="soundButton" type="button" aria-label="Toggle sound">🔊</button>
+      <div class="title-wrap">
+        <span class="sun" aria-hidden="true"></span>
+        <h1>Safari Pals</h1>
+        <span class="leaf leaf-left" aria-hidden="true"></span>
+        <span class="leaf leaf-right" aria-hidden="true"></span>
+      </div>
+      <button class="icon-button" id="restartButton" type="button" aria-label="Restart game">↻</button>
+    </header>
+
+    <section class="stats" aria-label="Game statistics">
+      <div class="stat">
+        <span class="stat-icon" aria-hidden="true">⏱</span>
+        <div>
+          <span class="stat-label">Time</span>
+          <strong id="time">0:00</strong>
+        </div>
+      </div>
+      <div class="stat">
+        <span class="stat-icon paw" aria-hidden="true">🐾</span>
+        <div>
+          <span class="stat-label">Moves</span>
+          <strong id="moves">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="board" id="board" aria-label="Animal matching cards"></section>
+
+    <div class="win-modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle" hidden>
+      <div class="win-card">
+        <div class="confetti" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="win-badge" aria-hidden="true">🏆</div>
+        <p class="win-eyebrow">Safari success</p>
+        <h2 id="winTitle">Great matching!</h2>
+        <p id="winSummary"></p>
+        <button class="play-again" id="playAgainButton" type="button">Play again</button>
+      </div>
+    </div>
+  </main>
+  <script src="../common/game.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -35,6 +35,10 @@ window.GAME_CATALOG = [
     "blurb": "Flip the cards and find every matching pair of Christmas treasures."
   },
   {
+    "id": "safari-pals", "title": "Safari Pals", "emoji": "🦁", "hunt": true, "reveal": "overlay",
+    "blurb": "Match six pairs of friendly safari animals while tracking your moves and time."
+  },
+  {
     "id": "joseph-adventure", "title": "Joseph in Egypt", "emoji": "🐪", "hunt": false, "reveal": null,
     "blurb": "A text adventure through the story of Joseph. Type your way out of the pit."
   },
