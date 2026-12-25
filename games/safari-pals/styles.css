@@ -157,6 +157,30 @@ h1 {
 }
 .stat strong { font-size: 22px; line-height: 1.05; }
 
+.level-picker {
+  height: 38px;
+  margin: -6px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #647341;
+  font-size: 13px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.level-picker select {
+  border: 2px solid rgba(255,255,255,.82);
+  border-radius: 999px;
+  padding: 7px 30px 7px 12px;
+  background: rgba(255, 248, 218, .95);
+  color: var(--ink);
+  font: 900 14px "Trebuchet MS", sans-serif;
+  box-shadow: 0 4px 0 rgba(80,115,58,.18);
+  cursor: pointer;
+}
+.level-picker[hidden] { display: none; }
+
 .board {
   width: min(620px, 100%);
   display: grid;
@@ -164,6 +188,7 @@ h1 {
   gap: clamp(8px, 2vw, 14px);
   perspective: 1000px;
 }
+.board.expert-board { grid-template-columns: repeat(6, 1fr); }
 
 .card {
   position: relative;
@@ -301,6 +326,7 @@ h1 {
   .stats { width: 88%; height: 62px; margin: 4px 0 12px; }
   .stat { min-width: 105px; }
   .board { grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .board.expert-board { grid-template-columns: repeat(5, 1fr); gap: 7px; }
   .card-face { border-radius: 16px; }
   .card-back { border-width: 3px; }
   .card-front { border-width: 3px; }

@@ -4,7 +4,11 @@ const animals = [
   { name: "Giraffe", emoji: "🦒" },
   { name: "Zebra", emoji: "🦓" },
   { name: "Monkey", emoji: "🐒" },
-  { name: "Tiger", emoji: "🐯" }
+  { name: "Tiger", emoji: "🐯" },
+  { name: "Cheetah", emoji: "🐆" },
+  { name: "Rhino", emoji: "🦏" },
+  { name: "Hippo", emoji: "🦛" },
+  { name: "Panda", emoji: "🐼" }
 ];
 
 const board = document.getElementById("board");
@@ -15,15 +19,20 @@ const soundButton = document.getElementById("soundButton");
 const winModal = document.getElementById("winModal");
 const winSummary = document.getElementById("winSummary");
 const playAgainButton = document.getElementById("playAgainButton");
+const levelSelect = document.getElementById("level");
+const levelPicker = document.getElementById("levelPicker");
 
-let firstCard = null;
-let secondCard = null;
+let selectedCards = [];
 let lockBoard = false;
 let moves = 0;
 let matches = 0;
 let elapsed = 0;
 let timerId = null;
+let winTimeoutId = null;
+let mismatchTimeoutId = null;
 let soundOn = true;
+let activeAnimals = animals.slice(0, 6);
+let stationSetCount = null;
 
 function shuffle(items) {
   const copy = [...items];
@@ -74,53 +83,53 @@ function playTone(frequency, duration = 0.08) {
 }
 
 function resetTurn() {
-  firstCard = null;
-  secondCard = null;
+  selectedCards = [];
   lockBoard = false;
 }
 
 function handleCardClick(card) {
-  if (lockBoard || card === firstCard || card.classList.contains("matched")) return;
+  if (lockBoard || selectedCards.includes(card) || card.classList.contains("matched")) return;
   startTimer();
   card.classList.add("flipped");
   playTone(420);
+  selectedCards.push(card);
 
-  if (!firstCard) {
-    firstCard = card;
-    return;
-  }
+  if (selectedCards.length < 3) return;
 
-  secondCard = card;
   moves += 1;
   movesLabel.textContent = moves;
+  const animalName = selectedCards[0].dataset.animal;
+  const isMatch = selectedCards.every(selected => selected.dataset.animal === animalName);
 
-  if (firstCard.dataset.animal === secondCard.dataset.animal) {
-    firstCard.classList.add("matched");
-    secondCard.classList.add("matched");
-    firstCard.setAttribute("aria-label", `${firstCard.dataset.animal}, matched`);
-    secondCard.setAttribute("aria-label", `${secondCard.dataset.animal}, matched`);
+  if (isMatch) {
+    selectedCards.forEach(selected => {
+      selected.classList.add("matched");
+      selected.setAttribute("aria-label", `${selected.dataset.animal}, matched`);
+    });
     matches += 1;
     playTone(660, 0.14);
     resetTurn();
-    if (matches === animals.length) finishGame();
+    if (matches === activeAnimals.length) finishGame();
   } else {
     lockBoard = true;
     playTone(180, 0.12);
-    setTimeout(() => {
-      firstCard.classList.remove("flipped");
-      secondCard.classList.remove("flipped");
+    mismatchTimeoutId = setTimeout(() => {
+      selectedCards.forEach(selected => selected.classList.remove("flipped"));
       resetTurn();
+      mismatchTimeoutId = null;
     }, 750);
   }
 }
 
 function finishGame() {
   stopTimer();
-  setTimeout(() => {
-    winSummary.textContent = `You found all 6 pairs in ${moves} moves and ${formatTime(elapsed)}!`;
+  winTimeoutId = setTimeout(() => {
+    const levelName = levelSelect.value === "expert" ? "Expert" : "Standard";
+    winSummary.textContent = `${levelName}: You found all ${activeAnimals.length} sets of three in ${moves} moves and ${formatTime(elapsed)}!`;
     winModal.hidden = false;
     playTone(880, 0.2);
     Hunt.win();
+    winTimeoutId = null;
   }, 450);
 }
 
@@ -140,9 +149,15 @@ function createCard(animal) {
 
 function startGame() {
   stopTimer();
-  firstCard = null;
-  secondCard = null;
-  lockBoard = false;
+  if (winTimeoutId) {
+    clearTimeout(winTimeoutId);
+    winTimeoutId = null;
+  }
+  if (mismatchTimeoutId) {
+    clearTimeout(mismatchTimeoutId);
+    mismatchTimeoutId = null;
+  }
+  resetTurn();
   moves = 0;
   matches = 0;
   elapsed = 0;
@@ -151,10 +166,24 @@ function startGame() {
   winModal.hidden = true;
   board.replaceChildren();
 
-  const deck = shuffle(animals.flatMap(animal => [{ ...animal }, { ...animal }]));
+  if (stationSetCount !== null) {
+    activeAnimals = animals.slice(0, stationSetCount);
+  } else {
+    activeAnimals = levelSelect.value === "expert" ? animals.slice() : animals.slice(0, 6);
+  }
+  board.classList.toggle("expert-board", levelSelect.value === "expert");
+  const deck = shuffle(activeAnimals.flatMap(animal => [
+    { ...animal },
+    { ...animal },
+    { ...animal }
+  ]));
   deck.forEach(animal => board.appendChild(createCard(animal)));
 }
 
+levelSelect.addEventListener("change", () => {
+  stationSetCount = null;
+  startGame();
+});
 restartButton.addEventListener("click", startGame);
 playAgainButton.addEventListener("click", startGame);
 soundButton.addEventListener("click", () => {
@@ -164,6 +193,22 @@ soundButton.addEventListener("click", () => {
   if (soundOn) playTone(520);
 });
 
-Hunt.start(() => {
+Hunt.start(station => {
+  if (station) {
+    levelPicker.hidden = true;
+    const requestedLevel = String(Hunt.option(station, "level", "")).toLowerCase();
+    const requestedSets = Number(Hunt.option(station, "sets", 0));
+    if (requestedSets >= 1 && requestedSets <= animals.length) {
+      stationSetCount = requestedSets;
+      levelSelect.value = requestedSets > 6 ? "expert" : "standard";
+    } else if (requestedLevel === "expert" || requestedSets > 6) {
+      levelSelect.value = "expert";
+    } else if (requestedLevel === "standard" || requestedSets === 6) {
+      levelSelect.value = "standard";
+    } else {
+      levelSelect.value = "standard";
+      stationSetCount = null;
+    }
+  }
   startGame();
 });
