@@ -116,7 +116,7 @@
 <body>
   <main class="game">
     <h1>Christmas Memory Match</h1>
-    <p class="instructions">Find all six pairs of holiday treasures!</p>
+    <p class="instructions">Find all six sets of three holiday treasures!</p>
     <div class="score">
       <span>Moves: <b id="moves">0</b></span>
       <span>Matches: <b id="matches">0</b></span>
@@ -128,7 +128,7 @@
 
   <script src="../common/game.js"></script>
   <script>
-    const pairs = [
+    const treasures = [
       ["santa", "Santa", "🎅"],
       ["ornament", "Ornament", "✨"],
       ["mistletoe", "Mistletoe", "🌿"],
@@ -141,8 +141,7 @@
     const matchesDisplay = document.getElementById("matches");
     const winDisplay = document.getElementById("win");
     const againButton = document.getElementById("again");
-    let firstCard = null;
-    let secondCard = null;
+    let selectedCards = [];
     let moves = 0;
     let matches = 0;
     let locked = false;
@@ -156,8 +155,7 @@
     }
 
     function resetTurn() {
-      firstCard = null;
-      secondCard = null;
+      selectedCards = [];
       locked = false;
     }
 
@@ -167,15 +165,15 @@
     }
 
     function checkMatch() {
-      if (firstCard.dataset.id === secondCard.dataset.id) {
-        finishCardMatch(firstCard);
-        finishCardMatch(secondCard);
+      const isMatch = selectedCards.every(card => card.dataset.id === selectedCards[0].dataset.id);
+      if (isMatch) {
+        selectedCards.forEach(finishCardMatch);
         matches++;
         matchesDisplay.textContent = matches;
         resetTurn();
-        if (matches === pairs.length) {
+        if (matches === treasures.length) {
           won = true;
-          winDisplay.textContent = `You matched every pair in ${moves} moves!`;
+          winDisplay.textContent = `You matched every set in ${moves} moves!`;
           againButton.style.display = "inline-block";
           Hunt.win();
         }
@@ -183,29 +181,25 @@
       }
       locked = true;
       setTimeout(() => {
-        firstCard.classList.remove("flipped");
-        secondCard.classList.remove("flipped");
+        selectedCards.forEach(card => card.classList.remove("flipped"));
         resetTurn();
       }, 900);
     }
 
     function flipCard(card) {
-      if (locked || won || card === firstCard || card.classList.contains("matched")) return;
+      if (locked || won || selectedCards.includes(card) || card.classList.contains("matched")) return;
       card.classList.add("flipped");
-      if (!firstCard) {
-        firstCard = card;
-        return;
+      selectedCards.push(card);
+      if (selectedCards.length === 3) {
+        moves++;
+        movesDisplay.textContent = moves;
+        checkMatch();
       }
-      secondCard = card;
-      moves++;
-      movesDisplay.textContent = moves;
-      checkMatch();
     }
 
     function newGame() {
       board.innerHTML = "";
-      firstCard = null;
-      secondCard = null;
+      selectedCards = [];
       moves = 0;
       matches = 0;
       locked = false;
@@ -215,10 +209,13 @@
       winDisplay.textContent = "";
       againButton.style.display = "none";
 
-      const cards = pairs.flatMap(pair => [
-        { id: pair[0], label: pair[1], icon: pair[2] },
-        { id: pair[0], label: pair[1], icon: pair[2] }
-      ]);
+      const cards = treasures.flatMap(treasure =>
+        Array.from({ length: 3 }, () => ({
+          id: treasure[0],
+          label: treasure[1],
+          icon: treasure[2]
+        }))
+      );
       shuffle(cards);
       for (const data of cards) {
         const card = document.createElement("button");
