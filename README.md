@@ -22,6 +22,7 @@ It runs on Chromebooks, phones and any web host.
 | 🖼️ | **Hidden Message**: two identical-looking photos hide text in their difference | Image layers and blend modes |
 | 🔦 | **Hidden Image**: a "black" picture with a secret in its darkest pixels | Levels and brightness |
 | 🔢 | **Guess the Number**: 1–100 in six tries, with a hangman | Binary search |
+| 🚀 | **Rocket Math**: solve math problems to assemble and launch a rocket | Arithmetic |
 | 💻 | **Terminal Puzzle**: a fake computer that only knows `ls` and `cat` | Command lines |
 | 🐱 | **Cat and Mouse**: program the cat with `right 3`, `down 2` | First programming |
 | ⚡ | **Typing Zap**: zap falling words, with Science and Bible word levels | Typing |

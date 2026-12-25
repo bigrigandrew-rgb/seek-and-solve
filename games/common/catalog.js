@@ -75,6 +75,10 @@ window.GAME_CATALOG = [
     "blurb": "1 to 100 in six tries. Is it luck, or is there a strategy?"
   },
   {
+    "id": "rocket-math", "title": "Rocket Math", "emoji": "🚀", "hunt": true, "reveal": "overlay",
+    "blurb": "Solve simple math problems to build and launch a rocket."
+  },
+  {
     "id": "terminal", "title": "Terminal Puzzle", "emoji": "💻", "hunt": true, "tab": "misc", "reveal": "secret",
     "blurb": "A computer that only understands ls and cat. Find the password file."
   }

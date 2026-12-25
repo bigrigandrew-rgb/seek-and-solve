@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rocket Math</title>
+  <style>
+    :root {
+      --navy: #101735;
+      --blue: #5b8cff;
+      --sky: #cfefff;
+      --orange: #ff9e42;
+      --yellow: #ffe56a;
+      --green: #56d69a;
+      --ink: #17203a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: system-ui, -apple-system, BlinkingsystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(160deg, #edf8ff 0%, #d8efff 58%, #fff5d6 100%);
+    }
+    .game {
+      width: min(980px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 12px;
+      padding: 18px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: clamp(1.55rem, 4vw, 2.25rem);
+      letter-spacing: -0.03em;
+    }
+    .difficulty {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+    }
+    .difficulty select {
+      border: 2px solid #b4cae4;
+      border-radius: 999px;
+      padding: 8px 10px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+    }
+    .difficulty[hidden] { display: none; }
+    .workspace {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.12fr);
+      align-items: center;
+      gap: clamp(12px, 3vw, 32px);
+    }
+    .launch-zone {
+      position: relative;
+      height: min(66vh, 620px);
+      min-height: 420px;
+      display: grid;
+      place-items: end center;
+      overflow: hidden;
+      border: 3px solid #8bb8d8;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 16% 18%, white 0 2px, transparent 3px),
+        radial-gradient(circle at 78% 12%, white 0 3px, transparent 4px),
+        radial-gradient(circle at 65% 28%, white 0 2px, transparent 3px),
+        linear-gradient(180deg, #78bdf0 0%, #dff4ff 72%, #afbea1 72%, #91a887 100%);
+    }
+    .cloud {
+      position: absolute;
+      width: 90px;
+      height: 24px;
+      border-radius: 30px;
+      background: rgba(255,255,255,.82);
+    }
+    .cloud::before, .cloud::after {
+      content: "";
+      position: absolute;
+      bottom: 7px;
+      border-radius: 50%;
+      background: inherit;
+    }
+    .cloud::before { left: 15px; width: 38px; height: 38px; }
+    .cloud::after { right: 12px; width: 48px; height: 48px; }
+    .cloud.one { left: 8%; top: 18%; }
+    .cloud.two { right: 6%; top: 37%; transform: scale(.72); }
+    .rocket-wrap {
+      position: relative;
+      z-index: 2;
+      width: 210px;
+      height: 390px;
+      margin-bottom: 28px;
+      transition: transform 1.2s cubic-bezier(.2,.75,.2,1), filter .4s;
+    }
+    .rocket-wrap svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 14px 10px rgba(27, 62, 96, .24));
+    }
+    .part {
+      opacity: 0;
+      transform-origin: center;
+      transition: opacity .45s ease, transform .55s cubic-bezier(.2,.8,.2,1);
+    }
+    .part.pending { transform: scale(.3); }
+    .part.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .rocket-wrap.launched {
+      transform: translateY(-430px) scale(.8);
+      filter: brightness(1.08);
+    }
+    .stars {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity .5s;
+      background-image:
+        radial-gradient(circle at 12% 20%, #fff 0 2px, transparent 3px),
+        radial-gradient(circle at 29% 48%, #fff 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 53% 13%, #fff 0 2px, transparent 3px),
+        radial-gradient(circle at 73% 34%, #fff 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 88% 17%, #fff 0 2px, transparent 3px),
+        radial-gradient(circle at 44% 66%, #fff 0 1.5px, transparent 2.5px);
+    }
+    .launch-zone.launched {
+      background: linear-gradient(180deg, #101735 0%, #273b74 68%, #6e88bd 68%, #4b6095 100%);
+    }
+    .launch-zone.launched .stars { opacity: 1; }
+    .panel {
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .progress-label {
+      margin: 0 0 8px;
+      color: #52617d;
+      font-weight: 800;
+    }
+    .progress-track {
+      width: min(430px, 100%);
+      height: 16px;
+      margin-bottom: 18px;
+      overflow: hidden;
+      border: 2px solid #b4cae4;
+      border-radius: 999px;
+      background: white;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      transition: width .45s ease;
+    }
+    .problem-card {
+      width: min(460px, 100%);
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 26px 22px;
+      border: 3px solid #a9c9e6;
+      border-radius: 24px;
+      background: rgba(255,255,255,.94);
+      box-shadow: 0 14px 34px rgba(55, 99, 137, .14);
+    }
+    .problem {
+      margin: 0 0 20px;
+      color: var(--navy);
+      font-size: clamp(2.5rem, 9vw, 5.2rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: .02em;
+    }
+    form {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+    input {
+      width: 100%;
+      min-width: 0;
+      border: 3px solid #bdcee0;
+      border-radius: 15px;
+      padding: 13px 16px;
+      color: var(--ink);
+      background: #fbfdff;
+      font: 900 clamp(1.25rem, 4vw, 2rem) system-ui, sans-serif;
+      text-align: center;
+    }
+    input:focus {
+      outline: 4px solid rgba(91,140,255,.24);
+      border-color: var(--blue);
+    }
+    button {
+      border: 0;
+      border-radius: 15px;
+      padding: 13px 18px;
+      color: white;
+      background: var(--blue);
+      box-shadow: 0 5px 0 #3e67ba;
+      font: 900 1.05rem system-ui, sans-serif;
+      cursor: pointer;
+    }
+    button:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #3e67ba;
+    }
+    .feedback {
+      min-height: 28px;
+      margin: 16px 0 0;
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+    .feedback.correct { color: #168653; }
+    .feedback.wrong { color: #c53d4d; }
+    .win-message {
+      display: none;
+      margin: 14px 0 0;
+      color: #168653;
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      font-weight: 900;
+    }
+    .win-message.visible { display: block; }
+    .again {
+      display: none;
+      margin-top: 14px;
+      background: #168653;
+      box-shadow: 0 5px 0 #0f633b;
+    }
+    .again.visible { display: inline-block; }
+    footer {
+      min-height: 28px;
+      text-align: center;
+      color: #64748b;
+      font-size: .9rem;
+      font-weight: 700;
+    }
+    @media (max-width: 720px) {
+      .game { gap: 8px; padding: 10px; }
+      header { min-height: 50px; }
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(260px, 48vh) auto;
+        gap: 8px;
+      }
+      .launch-zone { min-height: 260px; height: 48vh; }
+      .rocket-wrap { width: 145px; height: 270px; margin-bottom: 18px; }
+      .rocket-wrap.launched { transform: translateY(-350px) scale(.72); }
+      .panel { justify-content: start; }
+      .progress-track { margin-bottom: 8px; }
+      .problem-card { min-height: 210px; padding: 16px 12px; }
+      .problem { margin-bottom: 12px; }
+      .feedback { margin-top: 10px; }
+      footer { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header>
+      <h1>Rocket Math</h1>
+      <label class="difficulty" id="difficultyPicker">
+        <span>Level</span>
+        <select id="difficulty" aria-label="Difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+    </header>
+
+    <div class="workspace">
+      <section class="launch-zone" id="launchZone" aria-label="Rocket construction zone">
+        <div class="stars"></div>
+        <div class="cloud one"></div>
+        <div class="cloud two"></div>
+        <div class="rocket-wrap" id="rocketWrap" aria-label="Rocket progress">
+          <svg viewBox="0 0 210 390" role="img" aria-label="A rocket being built">
+            <g class="part pending" data-part="1">
+              <path d="M105 22 C126 42 137 70 137 102 L73 102 C73 70 84 42 105 22 Z" fill="#ff6b64" stroke="#26375d" stroke-width="5"/>
+              <circle cx="105" cy="68" r="13" fill="#ffe56a" stroke="#26375d" stroke-width="5"/>
+            </g>
+            <g class="part pending" data-part="2">
+              <rect x="73" y="101" width="64" height="150" rx="24" fill="#f7fbff" stroke="#26375d" stroke-width="5"/>
+              <path d="M73 180 H137" stroke="#26375d" stroke-width="5"/>
+              <path d="M73 205 H137" stroke="#26375d" stroke-width="5"/>
+            </g>
+            <g class="part pending" data-part="3">
+              <circle cx="105" cy="148" r="27" fill="#78b9e9" stroke="#26375d" stroke-width="6"/>
+              <circle cx="105" cy="148" r="17" fill="#dff5ff" stroke="#26375d" stroke-width="3"/>
+            </g>
+            <g class="part pending" data-part="4">
+              <path d="M73 238 C52 243 35 262 29 292 L73 277 Z" fill="#ff9e42" stroke="#26375d" stroke-width="5"/>
+            </g>
+            <g class="part pending" data-part="5">
+              <path d="M137 238 C158 243 175 262 181 292 L137 277 Z" fill="#ff9e42" stroke="#26375d" stroke-width="5"/>
+            </g>
+            <g class="part pending" data-part="6">
+              <rect x="78" y="252" width="54" height="74" rx="12" fill="#bdc7d9" stroke="#26375d" stroke-width="5"/>
+              <rect x="86" y="326" width="38" height="18" rx="5" fill="#26375d"/>
+            </g>
+            <g class="part pending" data-part="7">
+              <path d="M86 344 C86 365 94 376 105 376 C116 376 124 365 124 344 Z" fill="#ffcf4a" stroke="#26375d" stroke-width="5"/>
+            </g>
+            <g class="part pending" data-part="8">
+              <path d="M92 366 C92 385 99 394 105 394 C111 394 118 385 118 366 Z" fill="#ff6b64" stroke="#26375d" stroke-width="5"/>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <section class="panel">
+        <p class="progress-label" id="progressLabel">0 of 8 parts built</p>
+        <div class="progress-track" aria-label="Rocket build progress">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="problem-card" id="problemCard">
+          <div class="problem" id="problem" aria-live="polite">5 + 3</div>
+          <form id="answerForm" autocomplete="off">
+            <input id="answer" type="number" inputmode="numeric" aria-label="Your answer" required>
+            <button type="submit">Build!</button>
+          </form>
+          <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+          <div class="win-message" id="winMessage">Rocket complete! Lift-off!</div>
+          <button class="again" id="again" type="button">Build Another</button>
+        </div>
+      </section>
+    </div>
+
+    <footer>Correct answers add rocket parts</footer>
+  </main>
+
+  <script src="../common/game.js"></script>
+  <script>
+    const PART_COUNT = 8;
+    const $ = id => document.getElementById(id);
+    let level = "easy";
+    let answer = 0;
+    let built = 0;
+    let locked = false;
+    let won = false;
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function makeProblem() {
+      const ranges = {
+        easy: { min: 1, max: 10, operations: ["+", "-"] },
+        medium: { min: 2, max: 12, operations: ["+", "-", "×"] },
+        hard: { min: 3, max: 12, operations: ["+", "-", "×", "÷"] }
+      };
+      const setting = ranges[level];
+      let left = randomInt(setting.min, setting.max);
+      let right = randomInt(setting.min, setting.max);
+      const operation = setting.operations[randomInt(0, setting.operations.length - 1)];
+
+      if (operation === "-") {
+        if (right > left) [left, right] = [right, left];
+        answer = left - right;
+      } else if (operation === "×") {
+        answer = left * right;
+      } else if (operation === "÷") {
+        answer = left;
+        right = randomInt(setting.min, Math.min(setting.max, 12));
+        left = answer * right;
+        answer = left / right;
+      } else {
+        answer = left + right;
+      }
+
+      $("problem").textContent = `${left} ${operation} ${right}`;
+      $("answer").value = "";
+      $("answer").focus();
+      locked = false;
+    }
+
+    function addPart() {
+      built++;
+      const part = document.querySelector(`[data-part="${built}"]`);
+      if (part) {
+        part.classList.remove("pending");
+        part.classList.add("visible");
+      }
+      $("progressLabel").textContent = `${built} of ${PART_COUNT} parts built`;
+      $("progressFill").style.width = `${(built / PART_COUNT) * 100}%`;
+    }
+
+    function launch() {
+      won = true;
+      locked = true;
+      $("launchZone").classList.add("launched");
+      $("rocketWrap").classList.add("launched");
+      $("answer").disabled = true;
+      $("winMessage").classList.add("visible");
+      $("again").classList.add("visible");
+      $("feedback").textContent = "";
+      Hunt.win();
+    }
+
+    function resetGame() {
+      built = 0;
+      won = false;
+      locked = false;
+      $("launchZone").classList.remove("launched");
+      $("rocketWrap").classList.remove("launched");
+      $("answer").disabled = false;
+      $("winMessage").classList.remove("visible");
+      $("again").classList.remove("visible");
+      $("feedback").textContent = "";
+      $("progressLabel").textContent = `0 of ${PART_COUNT} parts built`;
+      $("progressFill").style.width = "0";
+      document.querySelectorAll(".part").forEach(part => {
+        part.classList.remove("visible");
+        part.classList.add("pending");
+      });
+      makeProblem();
+    }
+
+    $("answerForm").addEventListener("submit", event => {
+      event.preventDefault();
+      if (locked || won) return;
+      const entered = Number($("answer").value);
+      if ($("answer").value === "" || !Number.isInteger(entered)) {
+        $("feedback").className = "feedback wrong";
+        $("feedback").textContent = "Enter a whole number.";
+        return;
+      }
+      if (entered !== answer) {
+        $("feedback").className = "feedback wrong";
+        $("feedback").textContent = "Not quite — try again!";
+        $("answer").select();
+        return;
+      }
+
+      $("feedback").className = "feedback correct";
+      $("feedback").textContent = "Correct! Rocket part added.";
+      locked = true;
+      addPart();
+      if (built === PART_COUNT) {
+        window.setTimeout(launch, 650);
+      } else {
+        window.setTimeout(makeProblem, 700);
+      }
+    });
+
+    $("difficulty").addEventListener("change", event => {
+      level = event.target.value;
+      resetGame();
+    });
+    $("again").addEventListener("click", resetGame);
+
+    Hunt.start(station => {
+      level = Hunt.option(station, "difficulty", "easy");
+      const allowed = ["easy", "medium", "hard"];
+      if (!allowed.includes(level)) level = "easy";
+      $("difficulty").value = level;
+      if (station) $("difficultyPicker").hidden = true;
+      resetGame();
+    });
+  </script>
+</body>
+</html>
