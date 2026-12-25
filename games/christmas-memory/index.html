@@ -33,6 +33,24 @@
     }
     h1 { margin: 0 0 6px; color: var(--red); }
     .instructions { margin: 0 0 14px; color: #4b5563; }
+    .level-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      color: #4b5563;
+      font-weight: 800;
+    }
+    .level-picker select {
+      border: 2px solid #a7b7aa;
+      border-radius: 999px;
+      padding: 7px 10px;
+      color: #1f2937;
+      background: white;
+      font: 700 0.95rem system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .level-picker[hidden] { display: none; }
     .score {
       display: flex;
       justify-content: center;
@@ -46,6 +64,10 @@
       gap: 10px;
       max-width: 620px;
       margin: 0 auto;
+    }
+    .board.expert-board {
+      grid-template-columns: repeat(6, minmax(54px, 1fr));
+      max-width: 620px;
     }
     .card {
       position: relative;
@@ -110,13 +132,21 @@
     @media (max-width: 500px) {
       .game { padding: 14px; }
       .board { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+      .board.expert-board { grid-template-columns: repeat(5, 1fr); }
     }
   </style>
 </head>
 <body>
   <main class="game">
     <h1>Christmas Memory Match</h1>
-    <p class="instructions">Find all six sets of three holiday treasures!</p>
+    <p class="instructions" id="instructions">Find all six sets of three holiday treasures!</p>
+    <label class="level-picker" id="levelPicker" for="level">
+      <span>Level</span>
+      <select id="level" aria-label="Difficulty">
+        <option value="standard">Standard</option>
+        <option value="expert">Expert</option>
+      </select>
+    </label>
     <div class="score">
       <span>Moves: <b id="moves">0</b></span>
       <span>Matches: <b id="matches">0</b></span>
@@ -134,18 +164,27 @@
       ["mistletoe", "Mistletoe", "🌿"],
       ["cookie", "Cookie", "🍪"],
       ["gift", "Gift", "🎁"],
-      ["snowman", "Snowman", "☃️"]
+      ["snowman", "Snowman", "☃️"],
+      ["reindeer", "Reindeer", "🦌"],
+      ["bell", "Bell", "🔔"],
+      ["candy-cane", "Candy cane", "🍭"],
+      ["stocking", "Stocking", "🧦"]
     ];
     const board = document.getElementById("board");
     const movesDisplay = document.getElementById("moves");
     const matchesDisplay = document.getElementById("matches");
     const winDisplay = document.getElementById("win");
     const againButton = document.getElementById("again");
+    const instructions = document.getElementById("instructions");
+    const levelSelect = document.getElementById("level");
+    const levelPicker = document.getElementById("levelPicker");
     let selectedCards = [];
     let moves = 0;
     let matches = 0;
     let locked = false;
     let won = false;
+    let activeTreasures = treasures.slice(0, 6);
+    let stationSetCount = null;
 
     function shuffle(items) {
       for (let i = items.length - 1; i > 0; i--) {
@@ -171,9 +210,10 @@
         matches++;
         matchesDisplay.textContent = matches;
         resetTurn();
-        if (matches === treasures.length) {
+        if (matches === activeTreasures.length) {
           won = true;
-          winDisplay.textContent = `You matched every set in ${moves} moves!`;
+          const levelName = levelSelect.value === "expert" ? "Expert" : "Standard";
+          winDisplay.textContent = `${levelName}: You matched every set in ${moves} moves!`;
           againButton.style.display = "inline-block";
           Hunt.win();
         }
@@ -209,7 +249,16 @@
       winDisplay.textContent = "";
       againButton.style.display = "none";
 
-      const cards = treasures.flatMap(treasure =>
+      if (stationSetCount !== null) {
+        activeTreasures = treasures.slice(0, stationSetCount);
+      } else {
+        activeTreasures = levelSelect.value === "expert" ? treasures.slice() : treasures.slice(0, 6);
+      }
+      const isExpert = levelSelect.value === "expert";
+      board.classList.toggle("expert-board", isExpert);
+      instructions.textContent = `Find all ${activeTreasures.length} sets of three holiday treasures!`;
+
+      const cards = activeTreasures.flatMap(treasure =>
         Array.from({ length: 3 }, () => ({
           id: treasure[0],
           label: treasure[1],
@@ -234,7 +283,29 @@
     }
 
     againButton.addEventListener("click", newGame);
-    Hunt.start(() => newGame());
+    levelSelect.addEventListener("change", () => {
+      stationSetCount = null;
+      newGame();
+    });
+    Hunt.start(station => {
+      if (station) {
+        levelPicker.hidden = true;
+        const requestedLevel = String(Hunt.option(station, "level", "")).toLowerCase();
+        const requestedSets = Number(Hunt.option(station, "sets", 0));
+        if (requestedSets >= 1 && requestedSets <= treasures.length) {
+          stationSetCount = requestedSets;
+          levelSelect.value = requestedSets > 6 ? "expert" : "standard";
+        } else if (requestedLevel === "expert" || requestedSets > 6) {
+          levelSelect.value = "expert";
+        } else if (requestedLevel === "standard" || requestedSets === 6) {
+          levelSelect.value = "standard";
+        } else {
+          levelSelect.value = "standard";
+          stationSetCount = null;
+        }
+      }
+      newGame();
+    });
   </script>
 </body>
 </html>
