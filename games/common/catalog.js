@@ -44,7 +44,7 @@ window.GAME_CATALOG = [
   },
   {
     "id": "safari-pals", "title": "Safari Pals", "emoji": "🦁", "hunt": true, "reveal": "overlay",
-    "blurb": "Match sets of three safari animals, with a harder Expert level."
+    "blurb": "Match safari animals in Beginner pairs, Standard triples, or a harder Expert game."
   },
   {
     "id": "joseph-adventure", "title": "Joseph in Egypt", "emoji": "🐪", "hunt": false, "reveal": null,

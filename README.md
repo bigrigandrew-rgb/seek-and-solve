@@ -32,7 +32,7 @@ It runs on Chromebooks, phones and any web host.
 | ❄️ | **Snowflake Jump**: hop snowflakes off the tree until the last one lands on top as the star | Planning ahead |
 | ⛪ | **Stained Glass**: color a nativity window in four colors, with no touching panes alike | Logic and elimination |
 | 🎄 | **Christmas Memory Match**: find six pairs of holiday treasures | Visual memory |
-| 🦁 | **Safari Pals**: match six pairs of friendly safari animals | Visual memory |
+| 🦁 | **Safari Pals**: match safari animals in Beginner pairs, Standard triples, or a harder Expert game | Visual memory |
 | 🔮 | **Marble Sort**: sort colored marbles into matching tubes | Planning and logic |
 | 🐪 | **Joseph in Egypt**: a text adventure through Genesis 37–50 | Reading and precise typing |
 

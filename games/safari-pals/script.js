@@ -33,6 +33,7 @@ let mismatchTimeoutId = null;
 let soundOn = true;
 let activeAnimals = animals.slice(0, 6);
 let stationSetCount = null;
+let cardsPerMatch = 3;
 
 function shuffle(items) {
   const copy = [...items];
@@ -94,7 +95,7 @@ function handleCardClick(card) {
   playTone(420);
   selectedCards.push(card);
 
-  if (selectedCards.length < 3) return;
+  if (selectedCards.length < cardsPerMatch) return;
 
   moves += 1;
   movesLabel.textContent = moves;
@@ -124,8 +125,9 @@ function handleCardClick(card) {
 function finishGame() {
   stopTimer();
   winTimeoutId = setTimeout(() => {
-    const levelName = levelSelect.value === "expert" ? "Expert" : "Standard";
-    winSummary.textContent = `${levelName}: You found all ${activeAnimals.length} sets of three in ${moves} moves and ${formatTime(elapsed)}!`;
+    const levelName = levelSelect.options[levelSelect.selectedIndex].text;
+    const matchName = cardsPerMatch === 2 ? "pairs" : "sets of three";
+    winSummary.textContent = `${levelName}: You found all ${activeAnimals.length} ${matchName} in ${moves} moves and ${formatTime(elapsed)}!`;
     winModal.hidden = false;
     playTone(880, 0.2);
     Hunt.win();
@@ -171,12 +173,11 @@ function startGame() {
   } else {
     activeAnimals = levelSelect.value === "expert" ? animals.slice() : animals.slice(0, 6);
   }
+  cardsPerMatch = levelSelect.value === "beginner" ? 2 : 3;
   board.classList.toggle("expert-board", levelSelect.value === "expert");
-  const deck = shuffle(activeAnimals.flatMap(animal => [
-    { ...animal },
-    { ...animal },
-    { ...animal }
-  ]));
+  const deck = shuffle(activeAnimals.flatMap(animal =>
+    Array.from({ length: cardsPerMatch }, () => ({ ...animal }))
+  ));
   deck.forEach(animal => board.appendChild(createCard(animal)));
 }
 
@@ -200,7 +201,9 @@ Hunt.start(station => {
     const requestedSets = Number(Hunt.option(station, "sets", 0));
     if (requestedSets >= 1 && requestedSets <= animals.length) {
       stationSetCount = requestedSets;
-      levelSelect.value = requestedSets > 6 ? "expert" : "standard";
+      levelSelect.value = requestedLevel === "beginner" ? "beginner" : requestedSets > 6 ? "expert" : "standard";
+    } else if (requestedLevel === "beginner") {
+      levelSelect.value = "beginner";
     } else if (requestedLevel === "expert" || requestedSets > 6) {
       levelSelect.value = "expert";
     } else if (requestedLevel === "standard" || requestedSets === 6) {
