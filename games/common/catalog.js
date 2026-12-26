@@ -40,7 +40,7 @@ window.GAME_CATALOG = [
   },
   {
     "id": "christmas-memory", "title": "Christmas Memory Match", "emoji": "🎄", "hunt": true, "reveal": "overlay",
-    "blurb": "Flip the cards and find every matching set of three Christmas treasures, with a harder Expert level."
+    "blurb": "Flip the cards and find matching Christmas pairs or sets, with Beginner, Standard and Expert levels."
   },
   {
     "id": "safari-pals", "title": "Safari Pals", "emoji": "🦁", "hunt": true, "reveal": "overlay",
