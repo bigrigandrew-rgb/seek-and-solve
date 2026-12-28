@@ -23,6 +23,10 @@ window.GAME_CATALOG = [
     "blurb": "Hunt the foxes hiding in the forest: one per lane, aisle and patch of woods, and no two can be neighbors."
   },
   {
+    "id": "shepherd-maze", "title": "Shepherd's Maze", "emoji": "🐑", "hunt": true, "reveal": "overlay",
+    "blurb": "Answer Bible trivia to guide a shepherd through a hedge maze and find his lost lamb."
+  },
+  {
     "id": "star-lights", "title": "Star Lights", "emoji": "🌟", "hunt": true, "reveal": "overlay",
     "blurb": "Light one star in each color of a triangle tree. Numbers count the stars in each line."
   },

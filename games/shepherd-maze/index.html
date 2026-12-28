@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#31583a">
+<title>Shepherd's Maze</title>
+<link rel="stylesheet" href="../common/frame.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a href="../index.html" data-home aria-label="All games" title="All games">◀</a>
+    <div class="brand"><span class="icon" aria-hidden="true">🐑</span><span>Shepherd's Maze</span></div>
+    <span class="spacer"></span>
+    <button class="round" data-help aria-expanded="false" aria-controls="guide" aria-label="How to play" title="How to play">?</button>
+  </header>
+  <main class="stage square" aria-label="Play Shepherd's Maze">
+    <div class="board-wrap">
+      <div id="board" class="board" role="img" aria-label="A hedge maze with a shepherd and a lost lamb"></div>
+    </div>
+    <div class="info">
+      <span id="steps" class="pill">👣 0 steps</span>
+      <p id="status" class="status" role="status">Answer a Bible question to take your first step.</p>
+    </div>
+    <div class="tools">
+      <section class="quiz" aria-labelledby="question">
+        <h2 id="question" tabindex="-1"></h2>
+        <div id="answers" class="answers" role="group" aria-label="Answer choices"></div>
+      </section>
+      <div id="directions" class="directions" role="group" aria-label="Choose a direction"></div>
+      <button id="new-maze" class="primary">🌿 New maze</button>
+    </div>
+  </main>
+  <div class="scrim"></div>
+  <aside class="drawer" id="guide" aria-label="How to play">
+    <button class="close" data-help-close aria-label="Close">✕</button>
+    <h2>How to play</h2>
+    <ul>
+      <li>A little lamb is lost somewhere in the hedge maze. Help the shepherd find it!</li>
+      <li>Answer a simple Bible trivia question. A correct answer earns <strong>one step</strong>.</li>
+      <li>Choose any open direction to walk. Keep answering and moving until you reach the lamb.</li>
+      <li>Every maze has a path to the lamb. If you miss a question, try another answer.</li>
+    </ul>
+    <p class="keys">After a correct answer, you can also use the arrow keys to move.</p>
+  </aside>
+</div>
+<script src="../common/game.js"></script>
+<script src="../common/frame.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
