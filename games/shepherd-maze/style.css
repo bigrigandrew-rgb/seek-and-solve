@@ -16,8 +16,8 @@
   top: 50%;
   left: 50%;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--maze-size, 7), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--maze-size, 7), minmax(0, 1fr));
   width: min(100cqw, 100cqh);
   aspect-ratio: 1;
   padding: 6px;
