@@ -24,7 +24,7 @@ window.GAME_CATALOG = [
   },
   {
     "id": "shepherd-maze", "title": "Shepherd's Maze", "emoji": "🐑", "hunt": true, "reveal": "overlay",
-    "blurb": "Answer Bible trivia to guide a shepherd through a hedge maze and find his lost lamb."
+    "blurb": "Choose a level, answer Bible trivia, and guide a shepherd through a maze to find his lost lamb."
   },
   {
     "id": "star-lights", "title": "Star Lights", "emoji": "🌟", "hunt": true, "reveal": "overlay",
