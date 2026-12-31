@@ -16,7 +16,7 @@ const QUESTIONS = {
     ["What was the name of Jesus' mother?", "Mary", "Elizabeth", "Sarah", "Martha", "Luke 1:30–31"],
     ["Where did Mary lay the baby Jesus?", "In a manger", "In a basket", "On a throne", "In a boat", "Luke 2:7"],
     ["What did the wise men follow to find Jesus?", "A star", "A cloud", "A river", "A dove", "Matthew 2:9"],
-    ["How many disciples did Jesus choose to be the Twelve?", "12", "3", "7", "40", "Mark 3:14"],
+    ["How many apostles did Jesus choose?", "12", "3", "7", "40", "Mark 3:14"],
     ["What did God put in the sky as a promise to Noah?", "A rainbow", "A new star", "A white cloud", "A second moon", "Genesis 9:13"],
     ["What was the name of the garden where Adam and Eve lived?", "Eden", "Gethsemane", "Canaan", "Goshen", "Genesis 2:15"],
     ["Who received the Ten Commandments from God?", "Moses", "Joshua", "Joseph", "Solomon", "Exodus 31:18"],
