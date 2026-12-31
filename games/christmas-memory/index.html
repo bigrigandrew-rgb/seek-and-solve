@@ -216,7 +216,7 @@
           won = true;
           const levelName = levelSelect.options[levelSelect.selectedIndex].text;
           const matchName = cardsPerMatch === 2 ? "pairs" : "sets of three";
-          winDisplay.textContent = `${levelName}: You matched every ${matchName} in ${moves} moves!`;
+          winDisplay.textContent = `${levelName}: You matched all the ${matchName} in ${moves} moves!`;
           againButton.style.display = "inline-block";
           Hunt.win();
         }
