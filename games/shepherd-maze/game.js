@@ -28,6 +28,8 @@ let size;
 let finish;
 let maze;
 let position;
+let trail; // places walked from, newest last, so a penalty can retrace them
+let misses; // wrong answers to the current question
 let steps;
 let phase;
 let finished;
@@ -171,6 +173,7 @@ function getQuestion() {
 
 function showQuestion() {
   phase = "answer";
+  misses = 0;
   const question = getQuestion();
   questionEl.textContent = question.text;
   answersEl.replaceChildren();
@@ -179,21 +182,40 @@ function showQuestion() {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = answer;
-    button.addEventListener("click", () => checkAnswer(button, answer === question.correct));
+    button.addEventListener("click", () => checkAnswer(button, answer === question.correct, question.correct));
     answersEl.append(button);
   }
 
   renderDirections();
 }
 
-function checkAnswer(button, correct) {
+function checkAnswer(button, correct, rightAnswer) {
   if (phase !== "answer" || finished) {
     return;
   }
 
   if (!correct) {
     button.classList.add("wrong");
-    setStatus("Not quite. Try another answer!", "error");
+    button.disabled = true; // so the same wrong answer can't count twice
+    misses++;
+    // The first miss is free; every one after that sends the shepherd back a place.
+    if (misses === 1) {
+      setStatus("Not quite. Careful: another wrong answer moves you back!", "error");
+    } else if (trail.length) {
+      position = trail.pop();
+      drawActors();
+      setStatus("Wrong again. Back one place!", "error");
+    } else {
+      setStatus("Wrong again. You're at the start, so you can't go back any farther.", "error");
+    }
+    return;
+  }
+
+  // After two misses the question is no longer worth a step, or guessing would still pay.
+  if (misses >= 2) {
+    showQuestion();
+    setStatus(`The answer was "${rightAnswer}". No step this time, so try a new question.`);
+    answersEl.querySelector("button")?.focus();
     return;
   }
 
@@ -233,6 +255,7 @@ function move(direction) {
     return;
   }
 
+  trail.push(position);
   position += direction.dy * size + direction.dx;
   steps++;
   stepsEl.textContent = `👣 ${steps} ${steps === 1 ? "step" : "steps"}`;
@@ -260,6 +283,7 @@ function startNewMaze() {
   finish = size * size - 1;
   maze = makeMaze(level.path);
   position = START;
+  trail = [];
   steps = 0;
   finished = false;
   stepsEl.textContent = "👣 0 steps";
