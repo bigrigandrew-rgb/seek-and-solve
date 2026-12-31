@@ -66,7 +66,7 @@
 .stage .tools {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "question question" "answers arrows" "new new";
+  grid-template-areas: "question question" "answers arrows" "hint new";
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -84,6 +84,10 @@
   color: var(--ink);
   font: 600 1.05rem/1.3 Georgia, serif;
   text-align: center;
+}
+.stage .hint {
+  grid-area: hint;
+  font-size: .85rem;
 }
 .answers {
   grid-area: answers;
@@ -153,7 +157,7 @@
   }
   .stage.square .tools {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "question" "answers" "arrows" "new";
+    grid-template-areas: "question" "hint" "answers" "arrows" "new";
     width: 100%;
     max-width: 330px;
     max-height: 100%;
@@ -171,6 +175,7 @@
   .quiz h2 { font-size: .9rem; }
   .stage .answers button { min-height: 30px; font-size: .76rem; }
   .stage #new-maze { min-height: 30px; }
+  .stage .hint { min-height: 30px; font-size: .76rem; }
   .directions { --key: 34px; }
 }
 

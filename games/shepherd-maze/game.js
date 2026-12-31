@@ -16,6 +16,7 @@ const DIRECTIONS = [
 const board = document.getElementById("board");
 const questionEl = document.getElementById("question");
 const answersEl = document.getElementById("answers");
+const hintEl = document.getElementById("hint");
 const directionsEl = document.getElementById("directions");
 const statusEl = document.getElementById("status");
 const stepsEl = document.getElementById("steps");
@@ -30,6 +31,7 @@ let maze;
 let position;
 let trail; // places walked from, newest last, so a penalty can retrace them
 let misses; // wrong answers to the current question
+let reference; // where the current answer is found
 let steps;
 let phase;
 let finished;
@@ -167,8 +169,9 @@ function getQuestion() {
   if (!queues[pool]?.length) {
     queues[pool] = shuffle(QUESTIONS[pool]);
   }
-  const [text, correct, ...wrong] = queues[pool].pop();
-  return { text, correct, answers: [correct, ...wrong] };
+  const [text, correct, wrong1, wrong2, wrong3, reference] = queues[pool].pop();
+  const wrong = [wrong1, wrong2, wrong3];
+  return { text, correct, reference, answers: [correct, ...wrong] };
 }
 
 function showQuestion() {
@@ -176,6 +179,9 @@ function showQuestion() {
   misses = 0;
   const question = getQuestion();
   questionEl.textContent = question.text;
+  reference = question.reference;
+  hintEl.textContent = "💡 Hint";
+  hintEl.hidden = false;
   answersEl.replaceChildren();
 
   for (const answer of shuffle(question.answers)) {
@@ -266,6 +272,7 @@ function move(direction) {
     phase = "done";
     questionEl.textContent = "The shepherd found his lamb!";
     answersEl.replaceChildren();
+    hintEl.hidden = true;
     renderDirections();
     setStatus(`Wonderful! You brought the lamb home in ${steps} ${steps === 1 ? "step" : "steps"}!`, "win");
     Hunt.win();
@@ -305,6 +312,7 @@ document.addEventListener("keydown", event => {
 
 document.getElementById("new-maze").addEventListener("click", startNewMaze);
 levelSelect.addEventListener("change", startNewMaze);
+hintEl.addEventListener("click", () => { hintEl.textContent = reference ? `📖 Look up ${reference}` : "📖 Check your Bible"; });
 buildArrows();
 Hunt.start(station => {
   if (station) {
