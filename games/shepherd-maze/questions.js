@@ -2,6 +2,7 @@
 
 // Each line: [question, RIGHT answer, wrong, wrong, wrong, Bible reference shown by Hint].
 // Leave the reference as "" if it would give the answer away: Hint then says "Check your Bible".
+// (The expert questions end with a clue instead: see the note there.)
 // Answers are shuffled on screen.
 const QUESTIONS = {
   easy: [
@@ -109,5 +110,60 @@ const QUESTIONS = {
     ["Who fell from a window while Paul was preaching late into the night?", "Eutychus", "Tychicus", "Epaphras", "Onesimus", "Acts 20:9"],
     ["What was Timothy's grandmother's name?", "Lois", "Eunice", "Chloe", "Phoebe", "2 Timothy 1:5"],
     ["On which island was John when he received the Revelation?", "Patmos", "Crete", "Cyprus", "Malta", "Revelation 1:9"]
+  ],
+  // Expert: the last item is not a reference but a clue, shown word for word by Hint. It should ask a
+  // question that leads to the answer, or name a whole chapter or more to search. Never give the verse.
+  expert: [
+    ["From whom did Abraham buy the cave of Machpelah?", "Ephron the Hittite", "Mamre the Amorite", "Abimelech of Gerar", "Hamor the Hivite", "Whose death made Abraham need a burial place? Read Genesis 23."],
+    ["Whom did Abraham marry after Sarah died?", "Keturah", "Milcah", "Basemath", "Zilpah", "Who was the mother of Midian? Search Genesis 24–25."],
+    ["Which two sons of Jacob were born to Zilpah?", "Gad and Asher", "Dan and Naphtali", "Issachar and Zebulun", "Simeon and Levi", "Was Zilpah the maid of Leah or of Rachel? Sort out the births in Genesis 29–30."],
+    ["What Egyptian name did Pharaoh give Joseph?", "Zaphenath-paneah", "Potiphera", "Belteshazzar", "Shishak", "What honors did Joseph receive when he was put in charge of Egypt? Read Genesis 41."],
+    ["Who were the parents of Moses?", "Amram and Jochebed", "Kohath and Jochebed", "Amram and Elisheba", "Izhar and Zipporah", "Follow Levi's family tree in Exodus 6. Which man there married his father's sister?"],
+    ["How old was Moses when he first stood before Pharaoh?", "80", "40", "60", "120", "Moses died at 120. How many years had Israel spent in the wilderness by then?"],
+    ["Who helped Aaron hold up Moses' hands during the battle with Amalek?", "Hur", "Joshua", "Caleb", "Nadab", "Who was left in charge with Aaron when Moses went up the mountain? Search Exodus 17–24."],
+    ["Which craftsman from the tribe of Judah led the work on the tabernacle?", "Bezalel", "Oholiab", "Hiram", "Ithamar", "Two craftsmen are named in Exodus 35–36. Which tribe did each one come from?"],
+    ["Which sons of Aaron died after offering unauthorized fire to the Lord?", "Nadab and Abihu", "Eleazar and Ithamar", "Hophni and Phinehas", "Dathan and Abiram", "Aaron had four sons. Which two were left to serve as priests? Read Numbers 3."],
+    ["How many daughters of Zelophehad asked Moses for their father's inheritance?", "Five", "Three", "Four", "Seven", "Can you find every sister's name? Search Numbers 26–27."],
+    ["Which king had an iron bed nine cubits long?", "Og", "Sihon", "Eglon", "Agag", "Moses remembers two defeated kings in Deuteronomy 2–3. Which one was the last of the Rephaim, a people of giants?"],
+    ["From which two mountains were Israel's blessings and curses to be proclaimed?", "Gerizim and Ebal", "Nebo and Hor", "Tabor and Hermon", "Carmel and Gilboa", "Six tribes were to stand on each mountain. Where? Search Deuteronomy 27–28."],
+    ["When the sun stood still over Gibeon, over which valley did the moon stop?", "Aijalon", "Elah", "Eshcol", "Jezreel", "Which city tricked Joshua into a treaty, and who attacked it afterward? Read Joshua 9–10."],
+    ["To which people did Jael's husband, Heber, belong?", "The Kenites", "The Perizzites", "The Jebusites", "The Hivites", "Which people did Moses' father-in-law belong to? Compare Judges 1 with Judges 4."],
+    ["Which judge had thirty sons who rode thirty donkeys?", "Jair", "Ibzan", "Abdon", "Tola", "Several lesser-known judges appear in Judges 10–12. Be careful: more than one had a very large family!"],
+    ["Men of which tribe were caught because they could not say \"Shibboleth\"?", "Ephraim", "Benjamin", "Dan", "Manasseh", "Whom was Jephthah fighting when his men guarded the Jordan crossings? Read Judges 12."],
+    ["What name did the dying wife of Phinehas give her newborn son?", "Ichabod", "Ahitub", "Jabez", "Ben-oni", "What had the Philistines just captured, and what did she say had left Israel? Read 1 Samuel 4."],
+    ["Which priest gave David holy bread and Goliath's sword?", "Ahimelech", "Zadok", "Eli", "Hilkiah", "What terrible price did the priests of Nob pay for helping David? Read 1 Samuel 21–22."],
+    ["Men from which town rescued the bodies of Saul and his sons from the Philistines?", "Jabesh-gilead", "Beth-shan", "Ziklag", "Gibeah", "Which town had Saul rescued at the start of his reign? Read 1 Samuel 11 for the reason they were so loyal."],
+    ["Which adviser hanged himself after Absalom ignored his plan?", "Ahithophel", "Hushai", "Ziba", "Shimei", "Absalom had two advisers, but one was secretly David's friend. Who was the other? Read 2 Samuel 15–17."],
+    ["Who cursed David and threw stones at him as he fled from Absalom?", "Shimei", "Sheba", "Amasa", "Barzillai", "Which man from the family of Saul later begged David to forgive him? Search 2 Samuel 16–19."],
+    ["Whose threshing floor did David buy to build an altar to the Lord?", "Araunah's", "Obed-edom's", "Nacon's", "Boaz's", "David's census brought a plague on Israel. Where did it stop? Read 2 Samuel 24."],
+    ["Which king of Israel reigned only seven days?", "Zimri", "Omri", "Elah", "Tibni", "Four men held or fought for the throne in 1 Kings 16. Which one burned down the palace with himself inside?"],
+    ["Who owned the hill that King Omri bought to build Samaria?", "Shemer", "Naboth", "Araunah", "Ephron", "Where did the name \"Samaria\" come from? Read 1 Kings 16."],
+    ["Which woman seized the throne of Judah and ruled for six years?", "Athaliah", "Jezebel", "Maacah", "Jehosheba", "From whom was little Joash being hidden in the temple? Read 2 Kings 11."],
+    ["Which king of Judah had a severe disease in his feet?", "Asa", "Uzziah", "Jehoram", "Hezekiah", "Which king removed Maacah from being queen mother? Search 2 Chronicles 14–16."],
+    ["Which king of Judah reigned the longest, 55 years?", "Manasseh", "Uzziah", "Hezekiah", "Josiah", "Which king was only twelve when he began to reign? Search 2 Kings 20–23."],
+    ["Which prophetess did King Josiah's men consult about the Book of the Law?", "Huldah", "Noadiah", "Deborah", "Anna", "Whose husband, Shallum, was keeper of the wardrobe? Search 2 Kings 22–23."],
+    ["Which Ammonite joked that a fox could break down Nehemiah's wall?", "Tobiah", "Sanballat", "Geshem", "Eliashib", "Nehemiah's three main enemies were a Horonite, an Arab and an Ammonite. Who was who? Search Nehemiah 2–4."],
+    ["Which of Job's friends was the first to answer him?", "Eliphaz", "Bildad", "Zophar", "Elihu", "Job's friends take turns speaking. Work out the order by searching Job 3–11."],
+    ["Which of these was a daughter born to Job after his troubles?", "Jemimah", "Tirzah", "Dinah", "Mahlah", "What did God give Job in the end? Three daughters are named in Job 42."],
+    ["According to its heading, who wrote Psalm 90?", "Moses", "David", "Asaph", "Solomon", "This psalm says our years are soon gone and we fly away. Which leader watched a whole generation die in the wilderness?"],
+    ["How many verses does Psalm 119 give to each letter of the Hebrew alphabet?", "8", "7", "10", "12", "The psalm has 176 verses, and the Hebrew alphabet has 22 letters. What does that tell you?"],
+    ["Whose sayings praise four small but wise creatures, including ants and locusts?", "Agur", "Lemuel", "Asaph", "Ethan", "Solomon is not the only writer in Proverbs. How do the last few chapters of the book begin?"],
+    ["Which prophet bought a field from his cousin while Jerusalem was under siege?", "Jeremiah", "Ezekiel", "Isaiah", "Zephaniah", "Which prophet had a scribe named Baruch, who was told to keep the deeds safe in a clay jar?"],
+    ["Who rescued Jeremiah from the muddy cistern?", "Ebed-melech", "Baruch", "Pashhur", "Hanamel", "Which man from Cush (Ethiopia) used old rags to help the prophet? Search Jeremiah 37–39."],
+    ["Which governor of Judah was murdered soon after Jerusalem fell to Babylon?", "Gedaliah", "Zerubbabel", "Johanan", "Zedekiah", "Whom did the king of Babylon put in charge of the people left behind? Search Jeremiah 39–41."],
+    ["What was Shadrach's Hebrew name?", "Hananiah", "Mishael", "Azariah", "Daniel", "Daniel 1 lists the four friends by their old names and then by their new ones. Can you match the two lists?"],
+    ["Which prophet was a herdsman who also tended sycamore fig trees?", "Amos", "Micah", "Joel", "Habakkuk", "Which prophet from Tekoa was told by a priest of Bethel to go home to Judah? Look among the Minor Prophets."],
+    ["Which prophet foretold that a ruler would come from Bethlehem?", "Micah", "Isaiah", "Malachi", "Zechariah", "Which prophet also said that the Lord requires us to do justly, love mercy and walk humbly with God?"],
+    ["Near which town did Jesus talk with the Samaritan woman at the well?", "Sychar", "Emmaus", "Cana", "Bethsaida", "Whose well was it, and what town was it near? Read John 4."],
+    ["At which pool did Jesus heal a man who had been ill for 38 years?", "Bethesda", "Siloam", "Gihon", "Gibeon", "Jesus healed one man at a pool and sent another to wash in one. Which was which? Compare John 5 with John 9."],
+    ["How many fish were in the net when the risen Jesus met his disciples by the sea?", "153", "120", "144", "318", "Which Gospel ends with breakfast on the beach? Search its last chapter."],
+    ["What was Barnabas' name before the apostles gave him a new one?", "Joseph (Joses)", "Simeon (Niger)", "John (Mark)", "Judas (Barsabbas)", "Which Levite from Cyprus sold a field and gave the money to the church? Search Acts 4–5."],
+    ["Which sorcerer on Cyprus was struck blind for opposing Paul?", "Elymas", "Simon", "Sceva", "Demetrius", "Which Roman governor wanted to hear Paul, and who tried to stop him? Read Acts 13."],
+    ["Which silversmith started a riot against Paul in Ephesus?", "Demetrius", "Alexander", "Crispus", "Trophimus", "Who grew rich making little shrines of the goddess Artemis (Diana)? Read Acts 19."],
+    ["Which prophet tied himself up with Paul's belt as a warning?", "Agabus", "Ananias", "Silas", "Lucius", "Which prophet had earlier foretold a great famine? Compare Acts 11 with Acts 21."],
+    ["How many people were on the ship when Paul was wrecked?", "276", "120", "153", "318", "What did Paul urge everyone to do just before dawn? The total is given close by. Read Acts 27."],
+    ["Who wrote down the letter to the Romans for Paul?", "Tertius", "Tychicus", "Silvanus", "Epaphroditus", "Near the end of the letter, someone other than Paul says \"I\" and sends his own greeting. Search Romans 15–16."],
+    ["Which of these people is NOT named in Hebrews 11?", "Elijah", "Barak", "Jephthah", "Rahab", "Read all of Hebrews 11 and check off each name as you find it. Watch for a quick list near the end."],
+    ["Which two of the seven churches in Revelation were not rebuked?", "Smyrna and Philadelphia", "Ephesus and Thyatira", "Pergamum and Sardis", "Smyrna and Sardis", "Read the seven letters in Revelation 2–3. Which churches are never told to repent?"]
   ]
 };

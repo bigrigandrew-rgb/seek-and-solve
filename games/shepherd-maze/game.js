@@ -5,7 +5,9 @@ const START = 0;
 const LEVELS = {
   beginner: { size: 6, path: [12, 16], pool: "easy" },
   intermediate: { size: 7, path: [18, 22], pool: "medium" },
-  advanced: { size: 8, path: [24, 30], pool: "hard" }
+  advanced: { size: 8, path: [24, 30], pool: "hard" },
+  // As long as advanced: these questions take real searching, so a bigger maze would drag.
+  expert: { size: 8, path: [24, 30], pool: "expert", clues: true }
 };
 const DIRECTIONS = [
   { name: "up", dx: 0, dy: -1, opposite: "down", key: "ArrowUp" },
@@ -31,7 +33,7 @@ let maze;
 let position;
 let trail; // places walked from, newest last, so a penalty can retrace them
 let misses; // wrong answers to the current question
-let reference; // where the current answer is found
+let hint; // what the Hint button shows for the current question
 let steps;
 let phase;
 let finished;
@@ -165,13 +167,14 @@ function setStatus(message, kind = "") {
 }
 
 function getQuestion() {
-  const { pool } = LEVELS[levelSelect.value];
+  const { pool, clues } = LEVELS[levelSelect.value];
   if (!queues[pool]?.length) {
     queues[pool] = shuffle(QUESTIONS[pool]);
   }
   const [text, correct, wrong1, wrong2, wrong3, reference] = queues[pool].pop();
   const wrong = [wrong1, wrong2, wrong3];
-  return { text, correct, reference, answers: [correct, ...wrong] };
+  const hint = clues ? `💡 ${reference}` : reference ? `📖 Look up ${reference}` : "📖 Check your Bible";
+  return { text, correct, hint, answers: [correct, ...wrong] };
 }
 
 function showQuestion() {
@@ -179,7 +182,7 @@ function showQuestion() {
   misses = 0;
   const question = getQuestion();
   questionEl.textContent = question.text;
-  reference = question.reference;
+  hint = question.hint;
   hintEl.textContent = "💡 Hint";
   hintEl.hidden = false;
   answersEl.replaceChildren();
@@ -312,7 +315,7 @@ document.addEventListener("keydown", event => {
 
 document.getElementById("new-maze").addEventListener("click", startNewMaze);
 levelSelect.addEventListener("change", startNewMaze);
-hintEl.addEventListener("click", () => { hintEl.textContent = reference ? `📖 Look up ${reference}` : "📖 Check your Bible"; });
+hintEl.addEventListener("click", () => { hintEl.textContent = hint; });
 buildArrows();
 Hunt.start(station => {
   if (station) {
