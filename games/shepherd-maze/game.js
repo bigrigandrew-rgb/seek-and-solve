@@ -1,42 +1,34 @@
 "use strict";
 
-const SIZE = 7;
 const START = 0;
-const FINISH = SIZE * SIZE - 1;
+// path: how many steps the shortest route to the lamb takes.
+const LEVELS = {
+  beginner: { size: 6, path: [12, 16], pool: "easy" },
+  intermediate: { size: 7, path: [18, 22], pool: "medium" },
+  advanced: { size: 8, path: [24, 30], pool: "hard" }
+};
 const DIRECTIONS = [
-  { name: "up", label: "North ↑", dx: 0, dy: -1, opposite: "down", key: "ArrowUp" },
-  { name: "right", label: "East →", dx: 1, dy: 0, opposite: "left", key: "ArrowRight" },
-  { name: "down", label: "South ↓", dx: 0, dy: 1, opposite: "up", key: "ArrowDown" },
-  { name: "left", label: "West ←", dx: -1, dy: 0, opposite: "right", key: "ArrowLeft" }
+  { name: "up", dx: 0, dy: -1, opposite: "down", key: "ArrowUp" },
+  { name: "right", dx: 1, dy: 0, opposite: "left", key: "ArrowRight" },
+  { name: "down", dx: 0, dy: 1, opposite: "up", key: "ArrowDown" },
+  { name: "left", dx: -1, dy: 0, opposite: "right", key: "ArrowLeft" }
 ];
-const QUESTIONS = [
-  { text: "Who built a big ark to save his family and the animals?", answers: ["Noah", "Moses", "David", "Peter"], correct: "Noah" },
-  { text: "In which town was Jesus born?", answers: ["Jerusalem", "Bethlehem", "Nazareth", "Jericho"], correct: "Bethlehem" },
-  { text: "Who led the Israelites out of Egypt?", answers: ["Joshua", "Daniel", "Moses", "Joseph"], correct: "Moses" },
-  { text: "What did David use to defeat Goliath?", answers: ["A sling and a stone", "A trumpet", "A net", "A wooden staff"], correct: "A sling and a stone" },
-  { text: "Who was thrown into a den of lions?", answers: ["Jonah", "Daniel", "Noah", "Andrew"], correct: "Daniel" },
-  { text: "Which prophet was swallowed by a great fish?", answers: ["Elijah", "Isaiah", "Jonah", "Samuel"], correct: "Jonah" },
-  { text: "What food did Jesus use to feed five thousand people?", answers: ["Manna and water", "Five loaves and two fish", "Bread and grapes", "Seven loaves and a few fish"], correct: "Five loaves and two fish" },
-  { text: "What is the first book of the Bible?", answers: ["Exodus", "Psalms", "Matthew", "Genesis"], correct: "Genesis" },
-  { text: "Who baptized Jesus?", answers: ["John the Baptist", "Peter", "Paul", "Martha"], correct: "John the Baptist" },
-  { text: "What was the name of Jesus' mother?", answers: ["Elizabeth", "Mary", "Sarah", "Ruth"], correct: "Mary" },
-  { text: "Which disciple said three times that he did not know Jesus?", answers: ["Thomas", "John", "Peter", "Philip"], correct: "Peter" },
-  { text: "What sea did the Israelites cross when they left Egypt?", answers: ["Dead Sea", "Sea of Galilee", "Mediterranean Sea", "Red Sea"], correct: "Red Sea" }
-];
-
 const board = document.getElementById("board");
 const questionEl = document.getElementById("question");
 const answersEl = document.getElementById("answers");
 const directionsEl = document.getElementById("directions");
 const statusEl = document.getElementById("status");
 const stepsEl = document.getElementById("steps");
+const levelSelect = document.getElementById("level");
 const cells = [];
+// Kept between mazes, so questions don't repeat until the level's whole pool has been asked.
+const queues = {};
 
+let size;
+let finish;
 let maze;
 let position;
 let steps;
-let questionOrder;
-let questionIndex;
 let phase;
 let finished;
 
@@ -49,20 +41,20 @@ function shuffle(items) {
   return shuffled;
 }
 
-function makeMaze() {
-  const passages = Array.from({ length: SIZE * SIZE }, () => new Set());
+function carveMaze() {
+  const passages = Array.from({ length: size * size }, () => new Set());
   const visited = new Set([START]);
   const stack = [START];
 
   while (stack.length) {
     const current = stack[stack.length - 1];
-    const x = current % SIZE;
-    const y = Math.floor(current / SIZE);
+    const x = current % size;
+    const y = Math.floor(current / size);
     const options = DIRECTIONS.filter(direction => {
       const nextX = x + direction.dx;
       const nextY = y + direction.dy;
-      const next = nextY * SIZE + nextX;
-      return nextX >= 0 && nextX < SIZE && nextY >= 0 && nextY < SIZE && !visited.has(next);
+      const next = nextY * size + nextX;
+      return nextX >= 0 && nextX < size && nextY >= 0 && nextY < size && !visited.has(next);
     });
 
     if (!options.length) {
@@ -71,7 +63,7 @@ function makeMaze() {
     }
 
     const direction = options[Math.floor(Math.random() * options.length)];
-    const next = (y + direction.dy) * SIZE + x + direction.dx;
+    const next = (y + direction.dy) * size + x + direction.dx;
     passages[current].add(direction.name);
     passages[next].add(direction.opposite);
     visited.add(next);
@@ -81,23 +73,48 @@ function makeMaze() {
   return passages;
 }
 
+function pathLength(passages) {
+  const distance = new Map([[START, 0]]);
+  for (const current of distance.keys()) {
+    for (const direction of DIRECTIONS) {
+      const next = current + direction.dy * size + direction.dx;
+      if (passages[current].has(direction.name) && !distance.has(next)) {
+        distance.set(next, distance.get(current) + 1);
+      }
+    }
+  }
+  return distance.get(finish);
+}
+
+// Carve mazes until one has a route of the right length for the level (this takes a few tries).
+function makeMaze([shortest, longest]) {
+  let passages;
+  let length;
+  do {
+    passages = carveMaze();
+    length = pathLength(passages);
+  } while (length < shortest || length > longest);
+  return passages;
+}
+
 function buildBoard() {
   board.replaceChildren();
   cells.length = 0;
+  board.style.setProperty("--size", size);
 
-  for (let i = 0; i < SIZE * SIZE; i++) {
+  for (let i = 0; i < size * size; i++) {
     const cell = document.createElement("div");
-    const x = i % SIZE;
-    const y = Math.floor(i / SIZE);
-    cell.className = `maze-cell${(x + y) % 2 ? " alt" : ""}${i === FINISH ? " destination" : ""}`;
+    const x = i % size;
+    const y = Math.floor(i / size);
+    cell.className = `maze-cell${(x + y) % 2 ? " alt" : ""}${i === finish ? " destination" : ""}`;
     cell.setAttribute("aria-hidden", "true");
     board.append(cell);
     cells.push(cell);
   }
 
-  for (let i = 0; i < SIZE * SIZE; i++) {
-    const x = i % SIZE;
-    const y = Math.floor(i / SIZE);
+  for (let i = 0; i < size * size; i++) {
+    const x = i % size;
+    const y = Math.floor(i / size);
     const cell = cells[i];
     for (const direction of DIRECTIONS) {
       if (!maze[i].has(direction.name)) {
@@ -108,7 +125,7 @@ function buildBoard() {
       const oppositeSide = direction.opposite === "up" ? "Top" : direction.opposite === "right" ? "Right" :
         direction.opposite === "down" ? "Bottom" : "Left";
       cell.style[`border${side}Width`] = "0";
-      const neighbor = (y + direction.dy) * SIZE + x + direction.dx;
+      const neighbor = (y + direction.dy) * size + x + direction.dx;
       cells[neighbor].style[`border${oppositeSide}Width`] = "0";
     }
   }
@@ -123,18 +140,18 @@ function drawActors() {
 
   const actor = document.createElement("span");
   actor.className = "actor";
-  if (position === FINISH) {
+  if (position === finish) {
     actor.innerHTML = '<span class="shepherd">🧑‍🌾</span><span class="lamb">🐑</span>';
   } else {
     actor.innerHTML = '<span class="shepherd">🧑‍🌾</span>';
   }
   cells[position].append(actor);
 
-  if (position !== FINISH) {
+  if (position !== finish) {
     const lamb = document.createElement("span");
     lamb.className = "actor";
     lamb.innerHTML = '<span class="lamb">🐑</span>';
-    cells[FINISH].append(lamb);
+    cells[finish].append(lamb);
   }
 }
 
@@ -144,11 +161,12 @@ function setStatus(message, kind = "") {
 }
 
 function getQuestion() {
-  if (questionIndex >= questionOrder.length) {
-    questionOrder = shuffle(QUESTIONS);
-    questionIndex = 0;
+  const { pool } = LEVELS[levelSelect.value];
+  if (!queues[pool]?.length) {
+    queues[pool] = shuffle(QUESTIONS[pool]);
   }
-  return questionOrder[questionIndex++];
+  const [text, correct, ...wrong] = queues[pool].pop();
+  return { text, correct, answers: [correct, ...wrong] };
 }
 
 function showQuestion() {
@@ -189,22 +207,24 @@ function checkAnswer(button, correct) {
   directionsEl.querySelector("button:not(:disabled)")?.focus();
 }
 
-function renderDirections() {
-  directionsEl.replaceChildren();
+function buildArrows() {
   for (const direction of DIRECTIONS) {
     const button = document.createElement("button");
-    const x = position % SIZE;
-    const y = Math.floor(position / SIZE);
-    const nextX = x + direction.dx;
-    const nextY = y + direction.dy;
-    const canMove = phase === "move" && !finished && maze[position].has(direction.name) &&
-      nextX >= 0 && nextX < SIZE && nextY >= 0 && nextY < SIZE;
     button.type = "button";
-    button.textContent = direction.label;
+    button.className = `arrow ${direction.name}`;
+    button.dataset.direction = direction.name;
     button.setAttribute("aria-label", `Move ${direction.name}`);
-    button.disabled = !canMove;
+    // One arrow drawing pointing up; style.css turns it for the other directions.
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 13h6v9h8v-9h6z"/></svg>';
     button.addEventListener("click", () => move(direction));
     directionsEl.append(button);
+  }
+}
+
+function renderDirections() {
+  for (const direction of DIRECTIONS) {
+    directionsEl.querySelector(`[data-direction="${direction.name}"]`).disabled =
+      phase !== "move" || finished || !maze[position].has(direction.name);
   }
 }
 
@@ -213,12 +233,12 @@ function move(direction) {
     return;
   }
 
-  position += direction.dy * SIZE + direction.dx;
+  position += direction.dy * size + direction.dx;
   steps++;
   stepsEl.textContent = `👣 ${steps} ${steps === 1 ? "step" : "steps"}`;
   drawActors();
 
-  if (position === FINISH) {
+  if (position === finish) {
     finished = true;
     phase = "done";
     questionEl.textContent = "The shepherd found his lamb!";
@@ -235,12 +255,13 @@ function move(direction) {
 }
 
 function startNewMaze() {
-  maze = makeMaze();
+  const level = LEVELS[levelSelect.value];
+  size = level.size;
+  finish = size * size - 1;
+  maze = makeMaze(level.path);
   position = START;
   steps = 0;
   finished = false;
-  questionOrder = shuffle(QUESTIONS);
-  questionIndex = 0;
   stepsEl.textContent = "👣 0 steps";
   buildBoard();
   showQuestion();
@@ -259,4 +280,14 @@ document.addEventListener("keydown", event => {
 });
 
 document.getElementById("new-maze").addEventListener("click", startNewMaze);
-Hunt.start(() => startNewMaze());
+levelSelect.addEventListener("change", startNewMaze);
+buildArrows();
+Hunt.start(station => {
+  if (station) {
+    // In a hunt every team plays the same level, set by the hunt file.
+    const level = String(Hunt.option(station, "level", "beginner")).toLowerCase();
+    levelSelect.value = Object.hasOwn(LEVELS, level) ? level : "beginner";
+    levelSelect.disabled = true;
+  }
+  startNewMaze();
+});

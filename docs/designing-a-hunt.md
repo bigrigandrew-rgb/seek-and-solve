@@ -73,6 +73,7 @@ Tips:
 | `typing-zap` | Typing practice | 1–2 min | `seconds` (60) |
 | `fox-hunt` | Logic puzzle; the hardest one | 5–15 min | `size` (8 in a hunt; 6 is gentler), `attack` (false; true = stepping on a fox ends the game) |
 | `candlelight` | Logic puzzle: light up a dark town; has a Hint button | 3–15 min | `level`: `easy` (hunt default), `medium`, `hard` |
+| `shepherd-maze` | Bible trivia: each right answer is one step through a maze | 3–15 min | `level`: `beginner` (default), `intermediate`, `advanced` |
 | `star-lights` | Logic puzzle on a triangle "tree" | 5–15 min | `level`: `starter`, `easy` (hunt default), `medium`, `hard`, `expert` |
 | `tri-doku` | Sudoku-style number logic on triangles | 5–15 min | `level`: `starter`, `easy` (hunt default), `medium`, `hard`, `expert` |
 | `snowflake-jump` | Planning ahead, peg-solitaire style; has a Hint button | 3–10 min | `level`: `starter`, `easy`, `medium` (hunt default), `hard`, `expert`, `full` |

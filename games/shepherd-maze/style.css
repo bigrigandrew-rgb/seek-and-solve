@@ -16,8 +16,8 @@
   top: 50%;
   left: 50%;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--size, 6), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--size, 6), minmax(0, 1fr));
   width: min(100cqw, 100cqh);
   aspect-ratio: 1;
   padding: 6px;
@@ -62,78 +62,129 @@
 .stage .status { max-width: 38em; }
 .pill { background: #31583a; }
 
+/* Portrait: question across the top, answers beside the arrow pad. */
 .stage .tools {
-  flex-wrap: wrap;
-  align-content: start;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "question question" "answers arrows" "new new";
+  align-items: center;
   gap: 8px;
-  max-width: 360px;
+  width: 100%;
+  max-width: 420px;
+  justify-self: center;
 }
-.quiz { flex: 1 0 100%; }
+.stage .tools > * { max-width: none; min-width: 0; padding-inline: 0; }
+.quiz { display: contents; }
 .quiz h2 {
-  min-height: 2.7em;
-  margin: 0 0 8px;
+  grid-area: question;
+  display: grid;
+  place-content: center;
+  min-height: 2.6em;
+  margin: 0;
   color: var(--ink);
   font: 600 1.05rem/1.3 Georgia, serif;
   text-align: center;
 }
 .answers {
+  grid-area: answers;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 .stage .answers button {
-  min-height: 38px;
-  padding: 6px 8px;
-  font-size: .82rem;
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: .85rem;
 }
 .stage .answers button.correct {
   border-color: #3f8f4f;
   background: #e4f2dc;
+  opacity: 1;
 }
 .stage .answers button.wrong {
   border-color: #c65a4e;
   background: #f8e6df;
 }
-.directions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  flex: 1 0 100%;
-}
-.stage .directions button {
-  min-height: 36px;
-  padding: 5px 8px;
-}
-.stage .directions button:not(:disabled) {
-  border-color: #648347;
-  background: #e8f1d8;
-}
-.stage .directions button:not(:disabled):hover { background: #d7e9be; }
-.stage .directions button:disabled { opacity: .46; }
-.stage #new-maze { flex: 1 0 100%; max-width: none; }
 
+/* Arrow pad: four bold arrows around a hub. */
+.directions {
+  --key: 50px;
+  grid-area: arrows;
+  display: grid;
+  grid-template-columns: repeat(3, var(--key));
+  grid-template-rows: repeat(3, var(--key));
+  grid-template-areas: ". up ." "left hub right" ". down .";
+  gap: 3px;
+  justify-content: center;
+}
+.hub {
+  grid-area: hub;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bar);
+  border: 3px solid var(--accent);
+  font-size: calc(var(--key) * .5);
+}
+.stage .directions .arrow {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid #29472f;
+  border-radius: 14px;
+  background: var(--accent);
+  box-shadow: 0 3px 0 #29472f;
+}
+.arrow svg { width: 68%; height: 68%; fill: #29472f; }
+.arrow.up { grid-area: up; }
+.arrow.right { grid-area: right; }
+.arrow.down { grid-area: down; }
+.arrow.left { grid-area: left; }
+.arrow.right svg { transform: rotate(90deg); }
+.arrow.down svg { transform: rotate(180deg); }
+.arrow.left svg { transform: rotate(-90deg); }
+.stage .directions .arrow:disabled { opacity: .28; box-shadow: none; }
+.stage #new-maze { grid-area: new; }
+
+/* Landscape: one column beside the board. */
 @media (orientation: landscape) and (min-width: 640px) {
   .stage.square {
-    grid-template-columns: minmax(180px, 1fr) min(calc(100dvh - var(--bar-h) - 16px), calc(100% - 420px)) minmax(190px, 1fr);
+    grid-template-columns: minmax(230px, 1fr) min(calc(100dvh - var(--bar-h) - 16px), calc(100% - 440px)) minmax(160px, 1fr);
   }
   .stage.square .tools {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "question" "answers" "arrows" "new";
     width: 100%;
     max-width: 330px;
-    justify-self: start;
-    padding-top: 8px;
+    max-height: 100%;
+    overflow-y: auto;
+    justify-self: end;
   }
-  .quiz h2 { font-size: 1.1rem; }
-  .stage .answers button { min-height: 42px; font-size: .9rem; }
+  .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage .answers button { min-height: 42px; }
+  .directions { --key: clamp(36px, 9dvh, 64px); }
 }
 
-@media (max-width: 390px) {
-  .stage { padding-inline: 5px; }
-  .stage .tools { gap: 6px; }
-  .stage .answers { gap: 5px; }
-  .stage .answers button { font-size: .76rem; }
+/* A phone on its side: tighten everything so it all fits. */
+@media (orientation: landscape) and (max-height: 460px) {
+  .stage.square .tools { gap: 5px; padding-top: 0; }
+  .quiz h2 { font-size: .9rem; }
+  .stage .answers button { min-height: 30px; font-size: .76rem; }
+  .stage #new-maze { min-height: 30px; }
+  .directions { --key: 34px; }
+}
+
+@media (max-height: 600px) and (orientation: portrait) {
+  .directions { --key: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .maze-cell { transition: none; }
+}
+
+/* Narrow phones: make room for the whole title beside the level picker. */
+@media (max-width: 420px) {
+  .brand .icon { display: none; }
+  .bar .brand { font-size: 1rem; }
+  .bar select { padding-inline: 4px; font-size: .8rem; }
 }
