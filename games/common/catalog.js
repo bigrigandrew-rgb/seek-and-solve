@@ -27,6 +27,10 @@ window.GAME_CATALOG = [
     "blurb": "Set out candles to light every street in Bethlehem, but never let one candle shine on another."
   },
   {
+    "id": "shepherd-maze", "title": "Shepherd's Maze", "emoji": "🐑", "hunt": true, "reveal": "overlay",
+    "blurb": "Answer Bible trivia to guide a shepherd through a hedge maze and find his lost lamb."
+  },
+  {
     "id": "star-lights", "title": "Star Lights", "emoji": "🌟", "hunt": true, "reveal": "overlay",
     "blurb": "Light one star in each color of a triangle tree. Numbers count the stars in each line."
   },
@@ -44,7 +48,7 @@ window.GAME_CATALOG = [
   },
   {
     "id": "christmas-memory", "title": "Christmas Memory Match", "emoji": "🎄", "hunt": true, "reveal": "overlay",
-    "blurb": "Flip the cards and find every matching set of three Christmas treasures, with a harder Expert level."
+    "blurb": "Flip the cards and find matching Christmas pairs or sets, with Beginner, Standard and Expert levels."
   },
   {
     "id": "christmas-bible-quiz", "title": "Christmas Bible Quiz", "emoji": "📖", "hunt": true, "reveal": "overlay",
