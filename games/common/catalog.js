@@ -11,6 +11,10 @@
 //              "image"   - the build hides it inside generated pictures
 window.GAME_CATALOG = [
   {
+    "id": "bible-word-find", "title": "Bible Word Find", "emoji": "📖", "hunt": true, "reveal": "overlay",
+    "blurb": "Search a grid for Bible people, places and ideas at Beginner, Intermediate or Expert level."
+  },
+  {
     "id": "toy-sort", "title": "Toy Sort", "emoji": "🧸", "hunt": true, "reveal": "overlay",
     "blurb": "Sort the toys into the right bins by type."
   },
